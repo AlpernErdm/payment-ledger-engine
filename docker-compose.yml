@@ -1,0 +1,40 @@
+name: payment-ledger
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: payment_ledger
+      POSTGRES_USER: ledger
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ledger}
+    ports:
+      - "5434:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ledger -d payment_ledger"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: payment-ledger-api:latest
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Docker
+      ConnectionStrings__Ledger: "Host=postgres;Port=5432;Database=payment_ledger;Username=ledger;Password=${POSTGRES_PASSWORD:-ledger};Maximum Pool Size=100"
+      Authentication__Jwt__SigningKey: ${JWT_SIGNING_KEY:-docker-demo-signing-key-replace-before-production}
+      RateLimiting__GlobalPermitLimit: ${RATE_LIMIT_GLOBAL:-600}
+      RateLimiting__TransactionPermitLimit: ${RATE_LIMIT_TRANSACTIONS:-120}
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
