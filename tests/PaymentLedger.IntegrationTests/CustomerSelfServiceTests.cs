@@ -26,6 +26,43 @@ public sealed class CustomerSelfServiceTests(LedgerApiFactory factory)
     }
 
     [Fact]
+    public async Task NewCustomer_RegistersAndIsSignedInWithATryAccount()
+    {
+        var anonymous = factory.CreateClient();
+        var email = TestData.UniqueEmail();
+        var nationalId = TestData.NationalId();
+        var request = new
+        {
+            firstName = TestData.UniqueName(),
+            lastName = TestData.UniqueName(),
+            email,
+            phoneNumber = "+905321112233",
+            nationalId,
+            password = Password,
+        };
+
+        var registration = await anonymous.PostAsJsonAsync("/api/v1/auth/customers/register", request);
+        var duplicate = await anonymous.PostAsJsonAsync("/api/v1/auth/customers/register", request with { email = TestData.UniqueEmail() });
+        var signIn = await anonymous.PostAsJsonAsync("/api/v1/auth/customers/token", new { email, password = Password });
+
+        await registration.ShouldHaveStatusAsync(HttpStatusCode.Created);
+        (await duplicate.ReadProblemAsync(HttpStatusCode.Conflict)).Code().ShouldBe("CUSTOMER_NATIONAL_ID_EXISTS");
+        await signIn.ShouldHaveStatusAsync(HttpStatusCode.OK);
+
+        var token = (await registration.Content.ReadFromJsonAsync<TokenPayload>())!.AccessToken;
+        var http = factory.CreateClient();
+        http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        var client = new LedgerClient(http);
+        var customerId = new Microsoft.IdentityModel.JsonWebTokens.JsonWebToken(token).GetClaim("customer_id").Value;
+
+        var accounts = await client.GetAsync<List<AccountResponse>>($"/api/v1/customers/{customerId}/accounts");
+        var account = accounts.ShouldHaveSingleItem();
+        account.Currency.ShouldBe(Currency.TRY);
+        account.Balance.ShouldBe(0m);
+        await (await client.DepositAsync(account.Id, 100m)).ShouldHaveStatusAsync(HttpStatusCode.Created);
+    }
+
+    [Fact]
     public async Task Activation_IsRejectedForMismatchedIdentityDuplicatesAndWeakPasswords()
     {
         var operatorClient = await factory.CreateLedgerClientAsync();

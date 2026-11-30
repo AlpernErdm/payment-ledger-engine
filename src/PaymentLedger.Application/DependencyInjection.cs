@@ -23,6 +23,7 @@ public static class DependencyInjection
 
         services.AddScoped<AccessGuard>();
         services.AddScoped<ICustomerAccessService, CustomerAccessService>();
+        services.AddScoped<ICustomerRegistrationService, CustomerRegistrationService>();
         services.AddScoped<ICustomerService, CustomerService>();
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<ITransactionService, TransactionService>();

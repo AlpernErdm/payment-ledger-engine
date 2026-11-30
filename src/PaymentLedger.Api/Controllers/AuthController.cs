@@ -11,8 +11,23 @@ namespace PaymentLedger.Api.Controllers;
 [Tags("Authentication")]
 [AllowAnonymous]
 [EnableRateLimiting(RateLimitPolicies.Token)]
-public sealed class AuthController(IAccessTokenIssuer tokenIssuer, ICustomerAccessService customerAccess) : ApiControllerBase
+public sealed class AuthController(
+    IAccessTokenIssuer tokenIssuer,
+    ICustomerAccessService customerAccess,
+    ICustomerRegistrationService customerRegistration) : ApiControllerBase
 {
+    [HttpPost("customers/register")]
+    [ProducesResponseType<AccessTokenResponse>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, ProblemJson)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, ProblemJson)]
+    public async Task<IActionResult> RegisterCustomer(RegisterCustomerRequest request, CancellationToken cancellationToken)
+    {
+        var result = await customerRegistration.RegisterAsync(request, cancellationToken);
+        return result.IsSuccess
+            ? StatusCode(StatusCodes.Status201Created, tokenIssuer.IssueForCustomer(result.Value))
+            : ToProblem(result.Error);
+    }
+
     [HttpPost("token")]
     [ProducesResponseType<AccessTokenResponse>(StatusCodes.Status200OK)]
     public IActionResult IssueToken(TokenRequest request)
