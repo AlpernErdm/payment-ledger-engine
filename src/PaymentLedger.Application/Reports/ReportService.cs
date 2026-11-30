@@ -138,7 +138,7 @@ internal sealed class ReportService(
             summary.TotalCredits,
             summary.TotalDebits,
             summary.EntryCount,
-            lines);
+            new PagedResult<StatementLine>(lines, query.Page, query.PageSize, summary.EntryCount));
     }
 
     internal static TransactionStatisticsReport BuildStatistics(

@@ -28,7 +28,7 @@ public interface IReportQueries
         DateRange range,
         CancellationToken cancellationToken);
 
-    Task<PagedResult<StatementLine>> GetStatementLinesAsync(
+    Task<IReadOnlyList<StatementLine>> GetStatementLinesAsync(
         Guid accountId,
         DateRange range,
         int page,
