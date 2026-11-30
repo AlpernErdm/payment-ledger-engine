@@ -2,6 +2,7 @@ using FluentValidation;
 using Microsoft.Extensions.Logging;
 using PaymentLedger.Application.Abstractions.Identifiers;
 using PaymentLedger.Application.Abstractions.Persistence;
+using PaymentLedger.Application.Accounts;
 using PaymentLedger.Application.Common;
 using PaymentLedger.Application.Common.Validation;
 using PaymentLedger.Domain.Accounts;
@@ -36,6 +37,7 @@ internal sealed class TransactionService(
     IValidator<DepositRequest> depositValidator,
     IValidator<WithdrawalRequest> withdrawalValidator,
     IValidator<TransferRequest> transferValidator,
+    AccessGuard accessGuard,
     TimeProvider timeProvider,
     ILogger<TransactionService> logger) : ITransactionService
 {
@@ -48,6 +50,11 @@ internal sealed class TransactionService(
         if (validation.IsFailure)
         {
             return validation.Error;
+        }
+
+        if (!await accessGuard.CanAccessAccountAsync(request.AccountId, cancellationToken))
+        {
+            return AccountErrors.NotFound(request.AccountId);
         }
 
         var movement = new DepositMovement(request.AccountId, request.Amount, request.Description);
@@ -65,6 +72,11 @@ internal sealed class TransactionService(
             return validation.Error;
         }
 
+        if (!await accessGuard.CanAccessAccountAsync(request.AccountId, cancellationToken))
+        {
+            return AccountErrors.NotFound(request.AccountId);
+        }
+
         var movement = new WithdrawalMovement(request.AccountId, request.Amount, request.Description);
         return await ExecuteAsync(movement, idempotencyKey, cancellationToken);
     }
@@ -80,12 +92,38 @@ internal sealed class TransactionService(
             return validation.Error;
         }
 
-        var movement = new TransferMovement(
-            request.SourceAccountId,
-            request.DestinationAccountId,
-            request.Amount,
-            request.Description);
+        if (!await accessGuard.CanAccessAccountAsync(request.SourceAccountId, cancellationToken))
+        {
+            return AccountErrors.NotFound(request.SourceAccountId);
+        }
+
+        var destination = await ResolveDestinationAsync(request, cancellationToken);
+        if (destination.IsFailure)
+        {
+            return destination.Error;
+        }
+
+        var movement = new TransferMovement(request.SourceAccountId, destination.Value, request.Amount, request.Description);
         return await ExecuteAsync(movement, idempotencyKey, cancellationToken);
+    }
+
+    private async Task<Result<Guid>> ResolveDestinationAsync(TransferRequest request, CancellationToken cancellationToken)
+    {
+        if (request.DestinationAccountId is { } destinationId)
+        {
+            return destinationId;
+        }
+
+        var accountNumber = AccountNumberFormat.Normalize(request.DestinationAccountNumber);
+        var resolved = await accounts.FindIdByNumberAsync(accountNumber, cancellationToken);
+        if (resolved is null)
+        {
+            return AccountErrors.NotFoundByNumber(accountNumber);
+        }
+
+        return resolved == request.SourceAccountId
+            ? ValidationError.For("destinationAccountNumber", "Source and destination accounts must be different.")
+            : resolved.Value;
     }
 
     private static async Task<Result> ValidateAsync<TRequest>(

@@ -1,6 +1,7 @@
 using FluentValidation;
 using PaymentLedger.Application.Abstractions.Identifiers;
 using PaymentLedger.Application.Abstractions.Persistence;
+using PaymentLedger.Application.Common;
 using PaymentLedger.Application.Common.Validation;
 using PaymentLedger.Domain.Accounts;
 using PaymentLedger.Domain.Common;
@@ -20,6 +21,8 @@ public interface IAccountService
         Guid accountId,
         ChangeAccountStatusRequest request,
         CancellationToken cancellationToken);
+
+    Task<Result<RecipientResponse>> LookupRecipientAsync(string accountNumber, CancellationToken cancellationToken);
 }
 
 internal sealed class AccountService(
@@ -30,8 +33,26 @@ internal sealed class AccountService(
     IAccountNumberGenerator accountNumberGenerator,
     IValidator<OpenAccountRequest> openValidator,
     IValidator<ChangeAccountStatusRequest> statusValidator,
+    AccessGuard accessGuard,
     TimeProvider timeProvider) : IAccountService
 {
+    public async Task<Result<RecipientResponse>> LookupRecipientAsync(string accountNumber, CancellationToken cancellationToken)
+    {
+        var normalized = AccountNumberFormat.Normalize(accountNumber);
+        if (!AccountNumberFormat.IsValid(normalized))
+        {
+            return ValidationError.For("accountNumber", "Account number must be 16 digits.");
+        }
+
+        var holder = await accountQueries.FindHolderByNumberAsync(normalized, cancellationToken);
+        if (holder is null)
+        {
+            return AccountErrors.NotFoundByNumber(normalized);
+        }
+
+        return new RecipientResponse(holder.AccountNumber, holder.Currency, holder.Status, NameMasking.Mask(holder.FirstName, holder.LastName));
+    }
+
     public async Task<Result<AccountResponse>> OpenAsync(
         Guid customerId,
         OpenAccountRequest request,
@@ -43,7 +64,7 @@ internal sealed class AccountService(
             return validation.Error;
         }
 
-        if (!await customers.ExistsAsync(customerId, cancellationToken))
+        if (!accessGuard.CanAccessCustomer(customerId) || !await customers.ExistsAsync(customerId, cancellationToken))
         {
             return CustomerErrors.NotFound(customerId);
         }
@@ -63,14 +84,14 @@ internal sealed class AccountService(
     public async Task<Result<AccountResponse>> GetByIdAsync(Guid accountId, CancellationToken cancellationToken)
     {
         var account = await accountQueries.GetByIdAsync(accountId, cancellationToken);
-        return account is null ? AccountErrors.NotFound(accountId) : account;
+        return account is null || !accessGuard.CanAccessCustomer(account.CustomerId) ? AccountErrors.NotFound(accountId) : account;
     }
 
     public async Task<Result<IReadOnlyList<AccountResponse>>> ListByCustomerAsync(
         Guid customerId,
         CancellationToken cancellationToken)
     {
-        if (!await customers.ExistsAsync(customerId, cancellationToken))
+        if (!accessGuard.CanAccessCustomer(customerId) || !await customers.ExistsAsync(customerId, cancellationToken))
         {
             return CustomerErrors.NotFound(customerId);
         }

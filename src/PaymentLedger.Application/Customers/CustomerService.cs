@@ -29,6 +29,7 @@ internal sealed class CustomerService(
     IValidator<CreateCustomerRequest> createValidator,
     IValidator<UpdateCustomerRequest> updateValidator,
     IValidator<CustomerSearchQuery> searchValidator,
+    AccessGuard accessGuard,
     TimeProvider timeProvider) : ICustomerService
 {
     public async Task<Result<CustomerResponse>> CreateAsync(CreateCustomerRequest request, CancellationToken cancellationToken)
@@ -101,7 +102,9 @@ internal sealed class CustomerService(
 
     public async Task<Result<CustomerResponse>> GetByIdAsync(Guid customerId, CancellationToken cancellationToken)
     {
-        var customer = await customerQueries.GetByIdAsync(customerId, cancellationToken);
+        var customer = accessGuard.CanAccessCustomer(customerId)
+            ? await customerQueries.GetByIdAsync(customerId, cancellationToken)
+            : null;
         return customer is null ? CustomerErrors.NotFound(customerId) : customer;
     }
 

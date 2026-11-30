@@ -30,6 +30,7 @@ internal sealed class ReportService(
     IValidator<DateRange> rangeValidator,
     IValidator<PeriodicReportQuery> periodicValidator,
     IValidator<AccountStatementQuery> statementValidator,
+    AccessGuard accessGuard,
     TimeProvider timeProvider) : IReportService
 {
     public const int TopFailureReasonLimit = 10;
@@ -115,7 +116,9 @@ internal sealed class ReportService(
             return range.Error;
         }
 
-        var summary = await reportQueries.GetStatementSummaryAsync(accountId, range.Value, cancellationToken);
+        var summary = await accessGuard.CanAccessAccountAsync(accountId, cancellationToken)
+            ? await reportQueries.GetStatementSummaryAsync(accountId, range.Value, cancellationToken)
+            : null;
         if (summary is null)
         {
             return AccountErrors.NotFound(accountId);

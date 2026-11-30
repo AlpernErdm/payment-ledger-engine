@@ -9,6 +9,15 @@ internal sealed class AccountRepository(LedgerDbContext dbContext) : IAccountRep
     public Task<bool> ExistsAsync(Guid accountId, CancellationToken cancellationToken) =>
         dbContext.Accounts.AnyAsync(account => account.Id == accountId, cancellationToken);
 
+    public Task<bool> IsOwnedByAsync(Guid accountId, Guid customerId, CancellationToken cancellationToken) =>
+        dbContext.Accounts.AnyAsync(account => account.Id == accountId && account.CustomerId == customerId, cancellationToken);
+
+    public async Task<Guid?> FindIdByNumberAsync(string accountNumber, CancellationToken cancellationToken) =>
+        await dbContext.Accounts
+            .Where(account => account.AccountNumber == accountNumber)
+            .Select(account => (Guid?)account.Id)
+            .SingleOrDefaultAsync(cancellationToken);
+
     public async Task<IReadOnlyDictionary<Guid, Account>> LockForUpdateAsync(
         IReadOnlyCollection<Guid> accountIds,
         CancellationToken cancellationToken)

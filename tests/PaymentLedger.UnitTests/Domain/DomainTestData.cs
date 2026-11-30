@@ -13,7 +13,7 @@ internal static class DomainTestData
 
     public static Account ActiveAccount(decimal balance = 0m, Currency currency = Currency.TRY)
     {
-        var account = Account.Open(Guid.NewGuid(), Random.Shared.NextInt64(1_000_000_000_000_000, 9_999_999_999_999_999).ToString(CultureInfo.InvariantCulture), currency, Now);
+        var account = Account.Open(Guid.NewGuid(), Random.Shared.NextInt64(1_000_000_000_000_000, 10_000_000_000_000_000).ToString(CultureInfo.InvariantCulture), currency, Now);
 
         if (balance > 0)
         {

@@ -8,7 +8,12 @@ public sealed record DepositRequest(Guid AccountId, decimal Amount, string? Desc
 
 public sealed record WithdrawalRequest(Guid AccountId, decimal Amount, string? Description);
 
-public sealed record TransferRequest(Guid SourceAccountId, Guid DestinationAccountId, decimal Amount, string? Description);
+public sealed record TransferRequest(
+    Guid SourceAccountId,
+    Guid? DestinationAccountId,
+    decimal Amount,
+    string? Description,
+    string? DestinationAccountNumber = null);
 
 public sealed record LedgerEntryResponse(
     long Id,

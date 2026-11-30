@@ -14,7 +14,7 @@ public sealed class AccountsController(
     ITransactionQueryService transactionQueryService) : ApiControllerBase
 {
     [HttpPost("customers/{customerId:guid}/accounts")]
-    [Authorize(Policy = Policies.CustomerManagement)]
+    [Authorize(Policy = Policies.AccountOpening)]
     [ProducesResponseType<AccountResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ProblemJson)]
@@ -35,6 +35,14 @@ public sealed class AccountsController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ProblemJson)]
     public async Task<IActionResult> ListByCustomer(Guid customerId, CancellationToken cancellationToken) =>
         OkOrProblem(await accountService.ListByCustomerAsync(customerId, cancellationToken));
+
+    [HttpGet("accounts/recipient")]
+    [Authorize(Policy = Policies.TransactionExecution)]
+    [ProducesResponseType<RecipientResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, ProblemJson)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ProblemJson)]
+    public async Task<IActionResult> LookupRecipient([FromQuery] string? accountNumber, CancellationToken cancellationToken) =>
+        OkOrProblem(await accountService.LookupRecipientAsync(accountNumber ?? string.Empty, cancellationToken));
 
     [HttpGet("accounts/{accountId:guid}")]
     [Authorize(Policy = Policies.LedgerRead)]

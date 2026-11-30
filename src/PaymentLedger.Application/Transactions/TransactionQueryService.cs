@@ -22,12 +22,15 @@ public interface ITransactionQueryService
 internal sealed class TransactionQueryService(
     ITransactionQueries transactionQueries,
     IAccountRepository accounts,
-    IValidator<TransactionHistoryQuery> historyValidator) : ITransactionQueryService
+    IValidator<TransactionHistoryQuery> historyValidator,
+    AccessGuard accessGuard) : ITransactionQueryService
 {
     public async Task<Result<TransactionResponse>> GetByIdAsync(Guid transactionId, CancellationToken cancellationToken)
     {
         var transaction = await transactionQueries.GetByIdAsync(transactionId, cancellationToken);
-        return transaction is null ? TransactionErrors.NotFound(transactionId) : transaction;
+        return await IsVisibleAsync(transaction, cancellationToken)
+            ? await RedactForCustomerAsync(transaction!, cancellationToken)
+            : TransactionErrors.NotFound(transactionId);
     }
 
     public async Task<Result<TransactionResponse>> GetByReferenceAsync(
@@ -35,7 +38,9 @@ internal sealed class TransactionQueryService(
         CancellationToken cancellationToken)
     {
         var transaction = await transactionQueries.GetByReferenceAsync(referenceNumber.Trim(), cancellationToken);
-        return transaction is null ? TransactionErrors.NotFoundByReference(referenceNumber) : transaction;
+        return await IsVisibleAsync(transaction, cancellationToken)
+            ? await RedactForCustomerAsync(transaction!, cancellationToken)
+            : TransactionErrors.NotFoundByReference(referenceNumber);
     }
 
     public async Task<Result<PagedResult<TransactionHistoryItem>>> GetAccountHistoryAsync(
@@ -49,11 +54,34 @@ internal sealed class TransactionQueryService(
             return validation.Error;
         }
 
-        if (!await accounts.ExistsAsync(accountId, cancellationToken))
+        if (!await accounts.ExistsAsync(accountId, cancellationToken) || !await accessGuard.CanAccessAccountAsync(accountId, cancellationToken))
         {
             return AccountErrors.NotFound(accountId);
         }
 
         return await transactionQueries.GetAccountHistoryAsync(accountId, query, cancellationToken);
+    }
+
+    private async Task<bool> IsVisibleAsync(TransactionResponse? transaction, CancellationToken cancellationToken) =>
+        transaction is not null
+        && await accessGuard.CanAccessAnyAccountAsync([transaction.SourceAccountId, transaction.DestinationAccountId], cancellationToken);
+
+    private async Task<TransactionResponse> RedactForCustomerAsync(TransactionResponse transaction, CancellationToken cancellationToken)
+    {
+        if (!accessGuard.IsCustomer)
+        {
+            return transaction;
+        }
+
+        var ownEntries = new List<LedgerEntryResponse>();
+        foreach (var entry in transaction.LedgerEntries)
+        {
+            if (await accessGuard.CanAccessAccountAsync(entry.AccountId, cancellationToken))
+            {
+                ownEntries.Add(entry);
+            }
+        }
+
+        return transaction with { LedgerEntries = ownEntries };
     }
 }

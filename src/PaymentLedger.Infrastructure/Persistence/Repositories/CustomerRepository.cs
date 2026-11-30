@@ -12,6 +12,9 @@ internal sealed class CustomerRepository(LedgerDbContext dbContext) : ICustomerR
     public Task<bool> ExistsAsync(Guid customerId, CancellationToken cancellationToken) =>
         dbContext.Customers.AnyAsync(customer => customer.Id == customerId, cancellationToken);
 
+    public Task<Customer?> FindByNationalIdAsync(string nationalId, CancellationToken cancellationToken) =>
+        dbContext.Customers.AsNoTracking().SingleOrDefaultAsync(customer => customer.NationalId == nationalId, cancellationToken);
+
     public Task<bool> IsEmailTakenAsync(
         string normalizedEmail,
         Guid? excludedCustomerId,

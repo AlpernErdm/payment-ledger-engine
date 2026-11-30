@@ -39,7 +39,7 @@ public sealed class CustomersController(ICustomerService customerService) : ApiC
     }
 
     [HttpGet]
-    [Authorize(Policy = Policies.LedgerRead)]
+    [Authorize(Policy = Policies.CustomerDirectory)]
     [ProducesResponseType<PagedResult<CustomerResponse>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, ProblemJson)]
     public async Task<IActionResult> Search([FromQuery] CustomerSearchQuery query, CancellationToken cancellationToken) =>

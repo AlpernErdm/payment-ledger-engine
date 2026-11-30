@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using PaymentLedger.Application.Abstractions.Identifiers;
 using PaymentLedger.Application.Abstractions.Persistence;
+using PaymentLedger.Application.Abstractions.Security;
 using PaymentLedger.Application.Accounts;
 using PaymentLedger.Application.Customers;
 using PaymentLedger.Application.Reports;
@@ -15,6 +16,7 @@ using PaymentLedger.Infrastructure.Identifiers;
 using PaymentLedger.Infrastructure.Persistence;
 using PaymentLedger.Infrastructure.Persistence.Queries;
 using PaymentLedger.Infrastructure.Persistence.Repositories;
+using PaymentLedger.Infrastructure.Security;
 
 namespace PaymentLedger.Infrastructure;
 
@@ -40,6 +42,8 @@ public static class DependencyInjection
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<ICustomerRepository, CustomerRepository>();
+        services.AddScoped<ICustomerLoginRepository, CustomerLoginRepository>();
+        services.AddSingleton<IPasswordHasher, IdentityPasswordHasher>();
         services.AddScoped<IAccountRepository, AccountRepository>();
         services.AddScoped<ITransactionRepository, TransactionRepository>();
 

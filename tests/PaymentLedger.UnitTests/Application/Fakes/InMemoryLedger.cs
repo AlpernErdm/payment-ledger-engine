@@ -34,6 +34,12 @@ internal sealed class InMemoryLedger : IAccountRepository, ITransactionRepositor
     public Task<bool> ExistsAsync(Guid accountId, CancellationToken cancellationToken) =>
         Task.FromResult(_accounts.ContainsKey(accountId));
 
+    public Task<bool> IsOwnedByAsync(Guid accountId, Guid customerId, CancellationToken cancellationToken) =>
+        Task.FromResult(_accounts.TryGetValue(accountId, out var account) && account.CustomerId == customerId);
+
+    public Task<Guid?> FindIdByNumberAsync(string accountNumber, CancellationToken cancellationToken) =>
+        Task.FromResult(_accounts.Values.FirstOrDefault(account => account.AccountNumber == accountNumber)?.Id);
+
     public Task<IReadOnlyDictionary<Guid, Account>> LockForUpdateAsync(
         IReadOnlyCollection<Guid> accountIds,
         CancellationToken cancellationToken)

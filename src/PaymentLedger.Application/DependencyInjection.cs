@@ -2,6 +2,8 @@ using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using PaymentLedger.Application.Accounts;
+using PaymentLedger.Application.Common;
+using PaymentLedger.Application.CustomerAccess;
 using PaymentLedger.Application.Customers;
 using PaymentLedger.Application.Reports;
 using PaymentLedger.Application.Transactions;
@@ -19,6 +21,8 @@ public static class DependencyInjection
 
         services.TryAddSingleton(TimeProvider.System);
 
+        services.AddScoped<AccessGuard>();
+        services.AddScoped<ICustomerAccessService, CustomerAccessService>();
         services.AddScoped<ICustomerService, CustomerService>();
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<ITransactionService, TransactionService>();

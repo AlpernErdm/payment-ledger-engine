@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using FluentValidation;
+using PaymentLedger.Application.Accounts;
 using PaymentLedger.Application.Common.Validation;
 
 namespace PaymentLedger.Application.Transactions;
@@ -40,13 +41,24 @@ internal sealed class TransferRequestValidator : RequestValidator<TransferReques
     public TransferRequestValidator()
     {
         RuleFor(request => request.SourceAccountId).RequiredId();
+        RuleFor(request => request)
+            .Must(request => request.DestinationAccountId.HasValue != HasAccountNumber(request))
+            .OverridePropertyName("destinationAccountId")
+            .WithMessage("Provide either a destination account id or a destination account number.");
         RuleFor(request => request.DestinationAccountId)
-            .RequiredId()
-            .NotEqual(request => request.SourceAccountId)
-            .WithMessage("Source and destination accounts must be different.");
+            .NotEqual(Guid.Empty)
+            .NotEqual(request => (Guid?)request.SourceAccountId)
+            .WithMessage("Source and destination accounts must be different.")
+            .When(request => request.DestinationAccountId.HasValue);
+        RuleFor(request => request.DestinationAccountNumber)
+            .Must(number => AccountNumberFormat.IsValid(AccountNumberFormat.Normalize(number)))
+            .WithMessage("Destination account number must be 16 digits.")
+            .When(HasAccountNumber);
         RuleFor(request => request.Amount).TransactionAmount();
         RuleFor(request => request.Description).Description();
     }
+
+    private static bool HasAccountNumber(TransferRequest request) => !string.IsNullOrWhiteSpace(request.DestinationAccountNumber);
 }
 
 internal sealed class TransactionHistoryQueryValidator : RequestValidator<TransactionHistoryQuery>
