@@ -15,9 +15,18 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   invalid?: boolean;
   leading?: ReactNode;
   trailing?: ReactNode;
+  action?: ReactNode;
 }
 
-export function Input({ invalid, leading, trailing, className, ...rest }: InputProps) {
+function rightPadding(trailing: ReactNode, action: ReactNode): string {
+  if (action) {
+    return 'pr-10';
+  }
+
+  return trailing ? 'pr-14' : 'pr-3';
+}
+
+export function Input({ invalid, leading, trailing, action, className, ...rest }: InputProps) {
   return (
     <div className="relative">
       {leading && (
@@ -32,12 +41,13 @@ export function Input({ invalid, leading, trailing, className, ...rest }: InputP
           stateClasses(invalid),
           'h-10',
           leading ? 'pl-9' : 'pl-3',
-          trailing ? 'pr-14' : 'pr-3',
+          rightPadding(trailing, action),
           className,
         )}
         {...rest}
       />
-      {trailing && (
+      {action && <span className="absolute inset-y-0 right-1.5 flex items-center">{action}</span>}
+      {trailing && !action && (
         <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs font-medium text-ink-tertiary">
           {trailing}
         </span>

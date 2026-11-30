@@ -27,3 +27,6 @@ coverage*.json
 *.swp
 .DS_Store
 Thumbs.db
+node_modules/
+dist/
+*.tsbuildinfo

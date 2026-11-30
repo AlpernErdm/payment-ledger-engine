@@ -24,6 +24,8 @@ export const currencyNames: Record<Currency, string> = {
   GBP: 'İngiliz sterlini',
 };
 
+export const currencySymbols: Record<Currency, string> = { TRY: '₺', USD: '$', EUR: '€', GBP: '£' };
+
 export const periodLabels: Record<ReportPeriod, string> = {
   Daily: 'Günlük',
   Weekly: 'Haftalık',
