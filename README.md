@@ -8,6 +8,9 @@ Müşterilerin hesaplarında bakiye tuttuğu, para yatırıp çektiği ve birbir
 - Deterministik satır kilitleme, idempotency, optimistic concurrency (ETag / `xmin`)
 - JWT + rol bazlı yetkilendirme, rate limiting, RFC 9457 ProblemDetails, yapısal loglama
 - **135 test** (77 unit + 58 integration, gerçek PostgreSQL ile) · **%93,4 satır kapsamı** · k6 yük testi
+- **Web paneli**: React 19 + TypeScript + Tailwind CSS, açık/koyu tema, rol bazlı ekranlar, erişilebilir grafikler
+
+![Genel bakış](docs/images/ui-dashboard.png)
 
 | Doküman | İçerik |
 |---|---|
@@ -51,6 +54,7 @@ docker compose up -d --build
 
 | Adres | Açıklama |
 |---|---|
+| http://localhost:3000 | **Web paneli** (demo hesaplarıyla tek tıkla giriş) |
 | http://localhost:8080/scalar/v1 | Etkileşimli API dokümantasyonu |
 | http://localhost:8080/openapi/v1.json | OpenAPI dokümanı |
 | http://localhost:8080/health/ready | Hazırlık kontrolü (veritabanı dahil) |
@@ -90,6 +94,60 @@ curl -s -X POST $BASE/transactions/transfers -H "$AUTH" -H 'Content-Type: applic
   -d "{\"sourceAccountId\":\"$A1\",\"destinationAccountId\":\"$A2\",\"amount\":250}"
 
 curl -s "$BASE/accounts/$A1/transactions?type=Transfer&sortBy=Amount&sortDirection=Desc" -H "$AUTH"
+```
+
+### Demo verisi
+
+Grafiklerin ve raporların dolu görünmesi için 12 müşteri, ~20 hesap ve son 90 güne yayılmış yaklaşık 900 işlem (yaklaşık %6'sı başarısız) yükler:
+
+```bash
+API_URL=http://localhost:8080 node scripts/seed-demo-data.mjs > seed.sql
+docker compose exec -T postgres psql -U ledger -d payment_ledger -v ON_ERROR_STOP=1 < seed.sql
+```
+
+Müşteri ve hesaplar API üzerinden açılır. API her işleme o anın zamanını yazdığı için geçmiş hareketler SQL olarak eklenir; her hesabın bakiyesi kendi defter kayıtlarının toplamına birebir eşittir.
+
+## Web paneli
+
+`web/` altındaki tek sayfalık uygulama API'nin tüm yeteneklerini back-office kullanıcıları için görselleştirir. Docker'da nginx üzerinden servis edilir ve `/api` isteklerini API konteynerine yönlendirir; tarayıcı tek bir kaynakla konuştuğu için CORS gerekmez.
+
+| Ekran | İçerik |
+|---|---|
+| Giriş | Rol seçerek tek tıkla demo girişi; token oturum deposunda tutulur, süresi dolunca otomatik çıkış |
+| Genel bakış | Hızlı işlemler, son müşteriler; admin/denetçi için son 30 günün başarı oranı, günlük hacim grafiği ve nakit akışı |
+| Müşteriler | Gecikmeli arama, sayfalı liste, Türkçe istemci doğrulamalı (T.C. kimlik no kontrol basamağı, E.164 telefon) oluşturma/düzenleme; düzenlemede ETag ile eşzamanlılık koruması |
+| Hesap | Bakiye kartı, para yatırma/çekme/transfer diyalogları (her açılışta yeni `Idempotency-Key`, işlem sonrası bakiye önizlemesi, alıcı hesap seçici), filtreli ve sıralanabilir hareketler, ekstre, aktif/pasif yönetimi |
+| İşlem detayı | Durum, tutar, hesaplar ve borç/alacak defter kayıtları; başarısız işlemde neden ve kayıt numarası |
+| Raporlar | Tek satırlık filtre (dönem, gruplama, para birimi): istatistik kutucukları, türlere göre yığılmış hacim grafiği + tablo görünümü, nakit akışı, tür bazında başarı ve hata nedenleri |
+
+Tasarım notları:
+
+- Renkler anlamsal token'lar olarak tanımlıdır; koyu tema ayrı seçilmiş tonlarla çalışır, sistem temasını izler ve elle değiştirilebilir.
+- Grafik paleti renk körlüğü simülasyonuyla doğrulanmıştır; seriler her zaman göstergeyle etiketlenir ve her grafiğin bir tablo görünümü vardır. Durum rozetleri renk yanında ikon ve metin taşır.
+- Yeniden yüklemede önceki veri düşük opaklıkla tutulur (içerik sıçraması yok); tablolar küçük ekranlarda ikincil sütunları gizler.
+- Yetkiler arayüzde de uygulanır: denetçi para hareketi butonlarını görmez, operasyon rolü raporlara erişemez (asıl kontrol yine API'dedir).
+
+<p>
+  <img src="docs/images/ui-account.png" alt="Hesap ekranı" width="49%" />
+  <img src="docs/images/ui-transfer-dark.png" alt="Transfer diyaloğu, koyu tema" width="49%" />
+</p>
+<p>
+  <img src="docs/images/ui-reports-dark.png" alt="Raporlar, koyu tema" width="49%" />
+  <img src="docs/images/ui-transaction-drawer.png" alt="İşlem detayı" width="49%" />
+</p>
+<p>
+  <img src="docs/images/ui-login.png" alt="Giriş ekranı" width="74%" />
+  <img src="docs/images/ui-mobile.png" alt="Mobil görünüm" width="23%" />
+</p>
+
+Frontend geliştirme:
+
+```bash
+cd web
+npm install
+npm run dev          # http://localhost:5173, /api isteklerini localhost:8080'e yönlendirir
+npm run build        # tip kontrolü + üretim derlemesi
+npm run lint && npm run format:check
 ```
 
 ## Yerel geliştirme
@@ -145,6 +203,8 @@ src/
   PaymentLedger.Application/     Kullanım senaryoları, DTO'lar, validasyon, port arayüzleri
   PaymentLedger.Infrastructure/  EF Core + PostgreSQL, repository'ler, okuma sorguları, raporlar, migration'lar
   PaymentLedger.Api/             Controller'lar, kimlik doğrulama, hata yönetimi, middleware, OpenAPI
+web/                             React + TypeScript web paneli (Vite, Tailwind CSS, TanStack Query, Recharts)
+scripts/seed-demo-data.mjs       Demo verisi üretici
 tests/
   PaymentLedger.UnitTests/
   PaymentLedger.IntegrationTests/
