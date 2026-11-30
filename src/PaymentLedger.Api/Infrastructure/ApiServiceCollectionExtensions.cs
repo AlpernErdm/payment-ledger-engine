@@ -13,7 +13,10 @@ internal static class ApiServiceCollectionExtensions
         services
             .AddControllers(options => options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true)
             .AddJsonOptions(options =>
-                options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)));
+            {
+                options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));
+                options.JsonSerializerOptions.Converters.Add(new MoneyJsonConverter());
+            });
 
         services.AddProblemDetails(options => options.CustomizeProblemDetails = ProblemDetailsConventions.Customize);
         services.AddExceptionHandler<GlobalExceptionHandler>();
