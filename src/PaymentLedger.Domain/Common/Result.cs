@@ -15,6 +15,8 @@ public class Result
 
     public static Result Success() => SuccessResult;
 
+    public static Result<TValue> Success<TValue>(TValue value) => new(value);
+
     public static Result Failure(Error error)
     {
         ArgumentNullException.ThrowIfNull(error);
@@ -28,7 +30,7 @@ public sealed class Result<TValue> : Result
 {
     private readonly TValue? _value;
 
-    private Result(TValue value)
+    internal Result(TValue value)
         : base(null) => _value = value;
 
     private Result(Error error)

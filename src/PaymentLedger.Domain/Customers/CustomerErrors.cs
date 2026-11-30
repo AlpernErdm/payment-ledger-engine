@@ -12,4 +12,9 @@ public static class CustomerErrors
 
     public static readonly Error NationalIdAlreadyExists =
         Error.Conflict("CUSTOMER_NATIONAL_ID_EXISTS", "A customer with the given national id already exists.");
+
+    public static Error VersionMismatch(Guid customerId) =>
+        Error.PreconditionFailed(
+            "CUSTOMER_VERSION_MISMATCH",
+            $"Customer '{customerId}' was modified by another request. Reload it and retry with the latest version.");
 }
