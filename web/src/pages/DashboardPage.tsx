@@ -37,7 +37,9 @@ function QuickAction({ icon, title, description, onClick }: QuickActionProps) {
       onClick={onClick}
       className="group flex items-start gap-4 rounded-2xl border border-line bg-surface p-5 text-left shadow-card transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-line-strong hover:shadow-pop"
     >
-      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent-ink [&_svg]:size-5">{icon}</span>
+      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent-ink [&_svg]:size-5">
+        {icon}
+      </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-center justify-between gap-2 text-sm font-semibold text-ink">
           {title}

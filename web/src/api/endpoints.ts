@@ -76,8 +76,7 @@ export const transactionsApi = {
     description: string | undefined,
     idempotencyKey: string,
   ) => moveMoney('transfers', { sourceAccountId, destinationAccountId, amount, description }, idempotencyKey),
-  get: (transactionId: string, signal?: AbortSignal) =>
-    request<Transaction>(`${base}/transactions/${transactionId}`, { signal }),
+  get: (transactionId: string, signal?: AbortSignal) => request<Transaction>(`${base}/transactions/${transactionId}`, { signal }),
   getByReference: (referenceNumber: string, signal?: AbortSignal) =>
     request<Transaction>(`${base}/transactions/by-reference/${encodeURIComponent(referenceNumber)}`, { signal }),
 };

@@ -82,7 +82,11 @@ function CustomerForm({ customer, onClose, onSaved }: Omit<CustomerFormDialogPro
     onSuccess: async (saved) => {
       queryClient.setQueryData(queryKeys.customer(saved.id), saved);
       await queryClient.invalidateQueries({ queryKey: queryKeys.customers });
-      notify({ tone: 'success', title: isNew ? 'Müşteri oluşturuldu' : 'Müşteri güncellendi', description: `${saved.firstName} ${saved.lastName}` });
+      notify({
+        tone: 'success',
+        title: isNew ? 'Müşteri oluşturuldu' : 'Müşteri güncellendi',
+        description: `${saved.firstName} ${saved.lastName}`,
+      });
       onSaved?.(saved);
       onClose();
     },
@@ -115,7 +119,13 @@ function CustomerForm({ customer, onClose, onSaved }: Omit<CustomerFormDialogPro
     <form id="customer-form" onSubmit={submit} noValidate className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Ad" htmlFor="firstName" error={errors.firstName}>
-          <Input id="firstName" value={values.firstName} onChange={update('firstName')} invalid={Boolean(errors.firstName)} autoFocus />
+          <Input
+            id="firstName"
+            value={values.firstName}
+            onChange={update('firstName')}
+            invalid={Boolean(errors.firstName)}
+            autoFocus
+          />
         </Field>
         <Field label="Soyad" htmlFor="lastName" error={errors.lastName}>
           <Input id="lastName" value={values.lastName} onChange={update('lastName')} invalid={Boolean(errors.lastName)} />
@@ -170,7 +180,9 @@ export function CustomerFormDialog({ open, onClose, customer, onSaved }: Custome
       open={open}
       onClose={onClose}
       title={customer ? 'Müşteriyi düzenle' : 'Yeni müşteri'}
-      description={customer ? 'İletişim bilgilerini güncelleyin.' : 'Kimlik ve iletişim bilgileriyle yeni bir müşteri kaydı açın.'}
+      description={
+        customer ? 'İletişim bilgilerini güncelleyin.' : 'Kimlik ve iletişim bilgileriyle yeni bir müşteri kaydı açın.'
+      }
     >
       <CustomerForm customer={customer} onClose={onClose} onSaved={onSaved} />
     </Dialog>

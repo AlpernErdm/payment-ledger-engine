@@ -32,7 +32,10 @@ export function TransactionLookupPage() {
 
   return (
     <>
-      <PageHeader title="İşlem sorgula" description="İşlem numarasıyla bir hareketin sonucunu ve defter kayıtlarını görüntüleyin." />
+      <PageHeader
+        title="İşlem sorgula"
+        description="İşlem numarasıyla bir hareketin sonucunu ve defter kayıtlarını görüntüleyin."
+      />
 
       <Card className="p-5">
         <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row">

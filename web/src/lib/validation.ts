@@ -26,7 +26,11 @@ export function isValidPersonName(value: string): boolean {
 }
 
 export function parseAmount(input: string): number | null {
-  const normalized = input.trim().replace(/\s/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.');
+  const normalized = input
+    .trim()
+    .replace(/\s/g, '')
+    .replace(/\.(?=\d{3}(\D|$))/g, '')
+    .replace(',', '.');
   if (!/^\d+(\.\d{1,2})?$/.test(normalized)) {
     return null;
   }

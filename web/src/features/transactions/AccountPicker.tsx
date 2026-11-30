@@ -26,7 +26,14 @@ function disabledReason(candidate: Account, source: Account): string | null {
   return candidate.status === 'Inactive' ? 'Pasif hesap' : null;
 }
 
-function AccountOptions({ customerId, source, onSelect }: { customerId: string; source: Account; onSelect: (account: Account) => void }) {
+interface AccountOptionsProps {
+  customerId: string;
+  source: Account;
+  onSelect: (account: Account) => void;
+  title?: string;
+}
+
+function AccountOptions({ customerId, source, onSelect, title }: AccountOptionsProps) {
   const accounts = useCustomerAccounts(customerId);
 
   if (accounts.isPending) {
@@ -37,38 +44,43 @@ function AccountOptions({ customerId, source, onSelect }: { customerId: string; 
     );
   }
 
-  const options = accounts.data ?? [];
+  const options = (accounts.data ?? []).filter((account) => account.id !== source.id);
   if (options.length === 0) {
-    return <p className="py-4 text-center text-[13px] text-ink-tertiary">Bu müşterinin hesabı yok.</p>;
+    return title ? null : <p className="py-4 text-center text-[13px] text-ink-tertiary">Bu müşterinin uygun hesabı yok.</p>;
   }
 
   return (
-    <ul className="space-y-1.5">
-      {options.map((account) => {
-        const reason = disabledReason(account, source);
-        return (
-          <li key={account.id}>
-            <button
-              type="button"
-              disabled={Boolean(reason)}
-              onClick={() => onSelect(account)}
-              className={clsx(
-                'flex w-full items-center justify-between gap-3 rounded-xl border border-line px-3 py-2.5 text-left transition-colors',
-                reason ? 'cursor-not-allowed opacity-50' : 'hover:border-accent hover:bg-accent-soft',
-              )}
-            >
-              <span>
-                <span className="block tabular text-[13px] font-medium tracking-wide text-ink">
-                  {formatAccountNumber(account.accountNumber)}
+    <div>
+      {title && <p className="mb-2 text-xs font-medium text-ink-tertiary">{title}</p>}
+      <ul className="space-y-1.5">
+        {options.map((account) => {
+          const reason = disabledReason(account, source);
+          return (
+            <li key={account.id}>
+              <button
+                type="button"
+                disabled={Boolean(reason)}
+                onClick={() => onSelect(account)}
+                className={clsx(
+                  'flex w-full items-center justify-between gap-3 rounded-xl border border-line px-3 py-2.5 text-left transition-colors',
+                  reason ? 'cursor-not-allowed opacity-50' : 'hover:border-accent hover:bg-accent-soft',
+                )}
+              >
+                <span>
+                  <span className="block tabular text-[13px] font-medium tracking-wide text-ink">
+                    {formatAccountNumber(account.accountNumber)}
+                  </span>
+                  <span className="block text-xs text-ink-tertiary">
+                    {reason ?? formatMoney(account.balance, account.currency)}
+                  </span>
                 </span>
-                <span className="block text-xs text-ink-tertiary">{reason ?? formatMoney(account.balance, account.currency)}</span>
-              </span>
-              <AccountStatusBadge status={account.status} />
-            </button>
-          </li>
-        );
-      })}
-    </ul>
+                <AccountStatusBadge status={account.status} />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 
@@ -96,10 +108,7 @@ export function AccountPicker({ source, ownerCustomerId, onSelect }: AccountPick
 
   return (
     <div className="space-y-3">
-      <div>
-        <p className="mb-2 text-xs font-medium text-ink-tertiary">Müşterinin diğer hesapları</p>
-        <AccountOptions customerId={ownerCustomerId} source={source} onSelect={onSelect} />
-      </div>
+      <AccountOptions customerId={ownerCustomerId} source={source} onSelect={onSelect} title="Müşterinin diğer hesapları" />
       <div className="rounded-xl border border-line bg-surface-sunken/50 p-3">
         <p className="mb-2 text-xs font-medium text-ink-tertiary">Başka bir müşteriye gönder</p>
         <Input

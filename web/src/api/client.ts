@@ -26,9 +26,7 @@ export class ApiError extends Error {
   }
 
   fieldErrors(): Record<string, string> {
-    return Object.fromEntries(
-      Object.entries(this.problem.errors ?? {}).map(([field, messages]) => [field, messages[0] ?? '']),
-    );
+    return Object.fromEntries(Object.entries(this.problem.errors ?? {}).map(([field, messages]) => [field, messages[0] ?? '']));
   }
 }
 
@@ -104,10 +102,7 @@ export async function send<T>(path: string, options: RequestOptions = {}): Promi
       hooks.onUnauthorized();
     }
 
-    throw new ApiError(
-      response.status,
-      isProblem(payload) ? payload : { status: response.status, title: response.statusText },
-    );
+    throw new ApiError(response.status, isProblem(payload) ? payload : { status: response.status, title: response.statusText });
   }
 
   return { data: payload as T, headers: response.headers };

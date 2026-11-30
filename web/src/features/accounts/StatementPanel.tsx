@@ -16,7 +16,12 @@ function SummaryFigure({ label, value, emphasis }: { label: string; value: strin
   return (
     <div className="min-w-0 px-5 py-4">
       <p className="text-xs text-ink-tertiary">{label}</p>
-      <p className={clsx('mt-1 truncate text-lg tracking-tight', emphasis ? 'font-semibold text-ink' : 'font-medium text-ink-secondary')}>
+      <p
+        className={clsx(
+          'mt-1 truncate text-lg tracking-tight',
+          emphasis ? 'font-semibold text-ink' : 'font-medium text-ink-secondary',
+        )}
+      >
         {value}
       </p>
     </div>
@@ -90,7 +95,9 @@ export function StatementPanel({ account }: { account: Account }) {
                         <td className={clsx(tableClasses.cell, 'tabular text-right text-positive')}>
                           {line.direction === 'Credit' ? money(line.amount) : ''}
                         </td>
-                        <td className={clsx(tableClasses.cell, 'tabular text-right font-medium text-ink')}>{money(line.balanceAfter)}</td>
+                        <td className={clsx(tableClasses.cell, 'tabular text-right font-medium text-ink')}>
+                          {money(line.balanceAfter)}
+                        </td>
                       </tr>
                     ))}
                   </tbody>

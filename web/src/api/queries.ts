@@ -14,7 +14,8 @@ export const queryKeys = {
   transactionByReference: (reference: string) => ['transactions', 'reference', reference] as const,
   reports: ['reports'] as const,
   cashFlow: (range: DateRange) => ['reports', 'cash-flow', range] as const,
-  periodic: (range: DateRange, period: ReportPeriod, accountId?: string) => ['reports', 'periodic', range, period, accountId] as const,
+  periodic: (range: DateRange, period: ReportPeriod, accountId?: string) =>
+    ['reports', 'periodic', range, period, accountId] as const,
   statistics: (range: DateRange, accountId?: string) => ['reports', 'statistics', range, accountId] as const,
   statement: (accountId: string, range: DateRange, page: number) => ['reports', 'statement', accountId, range, page] as const,
 };

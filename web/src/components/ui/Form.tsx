@@ -76,12 +76,7 @@ export function Select({ invalid, className, children, ...rest }: SelectProps) {
 }
 
 export function Textarea({ className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return (
-    <textarea
-      className={clsx(controlClasses, stateClasses(false), 'min-h-20 resize-y px-3 py-2', className)}
-      {...rest}
-    />
-  );
+  return <textarea className={clsx(controlClasses, stateClasses(false), 'min-h-20 resize-y px-3 py-2', className)} {...rest} />;
 }
 
 interface FieldProps {

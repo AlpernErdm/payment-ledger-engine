@@ -68,55 +68,96 @@ export function HistoryPanel({ account, onSelect }: { account: Account; onSelect
 
   return (
     <div>
-      <div className="grid gap-2 border-b border-line p-4 sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))_repeat(2,minmax(0,0.8fr))_auto] lg:items-center">
-        <Select aria-label="İşlem türü" value={filters.type} onChange={(event) => set('type', event.target.value as FilterState['type'])}>
-          <option value="">Tüm türler</option>
-          {(Object.keys(transactionTypeLabels) as TransactionType[]).map((type) => (
-            <option key={type} value={type}>
-              {transactionTypeLabels[type]}
-            </option>
-          ))}
-        </Select>
-        <Select
-          aria-label="İşlem durumu"
-          value={filters.status}
-          onChange={(event) => set('status', event.target.value as FilterState['status'])}
-        >
-          <option value="">Tüm durumlar</option>
-          {(['Completed', 'Failed'] as TransactionStatus[]).map((status) => (
-            <option key={status} value={status}>
-              {transactionStatusLabels[status]}
-            </option>
-          ))}
-        </Select>
-        <Select aria-label="Sıralama" value={filters.sort} onChange={(event) => set('sort', event.target.value)}>
-          {sortOptions.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </Select>
-        <Input type="date" aria-label="Başlangıç tarihi" value={filters.from} max={filters.to || undefined} onChange={(event) => set('from', event.target.value)} />
-        <Input type="date" aria-label="Bitiş tarihi" value={filters.to} min={filters.from || undefined} onChange={(event) => set('to', event.target.value)} />
-        <div className="flex items-center gap-2 sm:col-span-2 lg:col-span-1">
-          <Input
-            aria-label="En düşük tutar"
-            inputMode="decimal"
-            placeholder="Min"
-            value={filters.minAmount}
-            onChange={(event) => set('minAmount', event.target.value)}
-            className="w-24"
-          />
-          <Input
-            aria-label="En yüksek tutar"
-            inputMode="decimal"
-            placeholder="Maks"
-            value={filters.maxAmount}
-            onChange={(event) => set('maxAmount', event.target.value)}
-            className="w-24"
-          />
+      <div className="flex flex-wrap items-center gap-2 border-b border-line p-4 [&>*]:shrink-0">
+        <div className="w-[150px]">
+          <Select
+            aria-label="İşlem türü"
+            value={filters.type}
+            onChange={(event) => set('type', event.target.value as FilterState['type'])}
+          >
+            <option value="">Tüm türler</option>
+            {(Object.keys(transactionTypeLabels) as TransactionType[]).map((type) => (
+              <option key={type} value={type}>
+                {transactionTypeLabels[type]}
+              </option>
+            ))}
+          </Select>
+        </div>
+        <div className="w-[150px]">
+          <Select
+            aria-label="İşlem durumu"
+            value={filters.status}
+            onChange={(event) => set('status', event.target.value as FilterState['status'])}
+          >
+            <option value="">Tüm durumlar</option>
+            {(['Completed', 'Failed'] as TransactionStatus[]).map((status) => (
+              <option key={status} value={status}>
+                {transactionStatusLabels[status]}
+              </option>
+            ))}
+          </Select>
+        </div>
+        <div className="w-[160px]">
+          <Select aria-label="Sıralama" value={filters.sort} onChange={(event) => set('sort', event.target.value)}>
+            {sortOptions.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </Select>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <div className="w-[150px]">
+            <Input
+              type="date"
+              aria-label="Başlangıç tarihi"
+              value={filters.from}
+              max={filters.to || undefined}
+              onChange={(event) => set('from', event.target.value)}
+            />
+          </div>
+          <span className="text-ink-tertiary">–</span>
+          <div className="w-[150px]">
+            <Input
+              type="date"
+              aria-label="Bitiş tarihi"
+              value={filters.to}
+              min={filters.from || undefined}
+              onChange={(event) => set('to', event.target.value)}
+            />
+          </div>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <div className="w-24">
+            <Input
+              aria-label="En düşük tutar"
+              inputMode="decimal"
+              placeholder="Min"
+              value={filters.minAmount}
+              onChange={(event) => set('minAmount', event.target.value)}
+            />
+          </div>
+          <span className="text-ink-tertiary">–</span>
+          <div className="w-24">
+            <Input
+              aria-label="En yüksek tutar"
+              inputMode="decimal"
+              placeholder="Maks"
+              value={filters.maxAmount}
+              onChange={(event) => set('maxAmount', event.target.value)}
+            />
+          </div>
           {isFiltered && (
-            <Button variant="ghost" size="icon" onClick={() => { setFilters(emptyFilters); setPage(1); }} aria-label="Filtreleri temizle" title="Filtreleri temizle">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => {
+                setFilters(emptyFilters);
+                setPage(1);
+              }}
+              aria-label="Filtreleri temizle"
+              title="Filtreleri temizle"
+            >
               <FilterX />
             </Button>
           )}
@@ -126,7 +167,9 @@ export function HistoryPanel({ account, onSelect }: { account: Account; onSelect
       {history.isPending && <LoadingBlock />}
       {history.isError && (
         <div className="p-5">
-          <InlineError message={history.error instanceof ApiError ? errorMessageFor(history.error.code) : 'Hareketler yüklenemedi.'} />
+          <InlineError
+            message={history.error instanceof ApiError ? errorMessageFor(history.error.code) : 'Hareketler yüklenemedi.'}
+          />
         </div>
       )}
 
@@ -134,7 +177,9 @@ export function HistoryPanel({ account, onSelect }: { account: Account; onSelect
         <EmptyState
           icon={<ReceiptText />}
           title={isFiltered ? 'Filtrelere uyan hareket yok' : 'Henüz hareket yok'}
-          description={isFiltered ? 'Filtreleri genişletip tekrar deneyin.' : 'Para yatırma, çekme ve transferler burada listelenir.'}
+          description={
+            isFiltered ? 'Filtreleri genişletip tekrar deneyin.' : 'Para yatırma, çekme ve transferler burada listelenir.'
+          }
         />
       )}
 
@@ -145,9 +190,9 @@ export function HistoryPanel({ account, onSelect }: { account: Account; onSelect
               <thead className={tableClasses.head}>
                 <tr>
                   <th className={tableClasses.headCell}>İşlem</th>
-                  <th className={tableClasses.headCell}>Tarih</th>
-                  <th className={tableClasses.headCell}>Karşı hesap</th>
-                  <th className={tableClasses.headCell}>Durum</th>
+                  <th className={clsx(tableClasses.headCell, 'hidden sm:table-cell')}>Tarih</th>
+                  <th className={clsx(tableClasses.headCell, 'hidden lg:table-cell')}>Karşı hesap</th>
+                  <th className={clsx(tableClasses.headCell, 'hidden md:table-cell')}>Durum</th>
                   <th className={clsx(tableClasses.headCell, 'text-right')}>Tutar</th>
                 </tr>
               </thead>
@@ -167,21 +212,31 @@ export function HistoryPanel({ account, onSelect }: { account: Account; onSelect
                           <p className="font-medium text-ink">
                             {transactionTypeLabels[item.type]}
                             {item.type === 'Transfer' && (
-                              <span className="font-normal text-ink-tertiary">{item.direction === 'Credit' ? ' · gelen' : ' · giden'}</span>
+                              <span className="font-normal text-ink-tertiary">
+                                {item.direction === 'Credit' ? ' · gelen' : ' · giden'}
+                              </span>
                             )}
                           </p>
                           <p className="max-w-[260px] truncate text-ink-tertiary">{item.description ?? item.referenceNumber}</p>
                         </div>
                       </div>
                     </td>
-                    <td className={clsx(tableClasses.cell, 'text-ink-secondary')}>{formatDateTime(item.createdAt)}</td>
-                    <td className={clsx(tableClasses.cell, 'tabular text-ink-secondary')}>
+                    <td className={clsx(tableClasses.cell, 'hidden text-ink-secondary sm:table-cell')}>
+                      {formatDateTime(item.createdAt)}
+                    </td>
+                    <td className={clsx(tableClasses.cell, 'tabular hidden text-ink-secondary lg:table-cell')}>
                       {item.counterpartyAccountId ? `…${shortId(item.counterpartyAccountId)}` : '—'}
                     </td>
-                    <td className={tableClasses.cell}>
+                    <td className={clsx(tableClasses.cell, 'hidden md:table-cell')}>
                       <TransactionStatusBadge status={item.status} />
                     </td>
-                    <td className={clsx(tableClasses.cell, 'tabular text-right font-semibold', amountClasses(item.direction, item.status))}>
+                    <td
+                      className={clsx(
+                        tableClasses.cell,
+                        'tabular text-right font-semibold',
+                        amountClasses(item.direction, item.status),
+                      )}
+                    >
                       {item.direction === 'Credit' ? '+' : '−'}
                       {formatMoney(item.amount, item.currency)}
                     </td>

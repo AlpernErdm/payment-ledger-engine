@@ -17,8 +17,16 @@ const demoClients = [
 ];
 
 const highlights = [
-  { icon: LockKeyhole, title: 'Değiştirilemez defter', text: 'Her hareket borç/alacak kaydı ve işlem sonrası bakiyeyle saklanır.' },
-  { icon: Workflow, title: 'Eşzamanlılık güvencesi', text: 'Satır kilitleri ve idempotency ile çift işlem ve eksi bakiye yok.' },
+  {
+    icon: LockKeyhole,
+    title: 'Değiştirilemez defter',
+    text: 'Her hareket borç/alacak kaydı ve işlem sonrası bakiyeyle saklanır.',
+  },
+  {
+    icon: Workflow,
+    title: 'Eşzamanlılık güvencesi',
+    text: 'Satır kilitleri ve idempotency ile çift işlem ve eksi bakiye yok.',
+  },
   { icon: Sparkles, title: 'Anlık raporlama', text: 'Nakit akışı, dönemsel hacim ve başarı oranları tek ekranda.' },
 ];
 

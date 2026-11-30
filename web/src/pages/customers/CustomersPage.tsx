@@ -94,9 +94,9 @@ export function CustomersPage() {
                 <thead className={tableClasses.head}>
                   <tr>
                     <th className={tableClasses.headCell}>Müşteri</th>
-                    <th className={tableClasses.headCell}>Telefon</th>
-                    <th className={tableClasses.headCell}>T.C. kimlik no</th>
-                    <th className={clsx(tableClasses.headCell, 'text-right')}>Kayıt tarihi</th>
+                    <th className={clsx(tableClasses.headCell, 'hidden md:table-cell')}>Telefon</th>
+                    <th className={clsx(tableClasses.headCell, 'hidden lg:table-cell')}>T.C. kimlik no</th>
+                    <th className={clsx(tableClasses.headCell, 'hidden text-right sm:table-cell')}>Kayıt tarihi</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -119,11 +119,15 @@ export function CustomersPage() {
                           </div>
                         </div>
                       </td>
-                      <td className={clsx(tableClasses.cell, 'tabular text-ink-secondary')}>{customer.phoneNumber}</td>
-                      <td className={clsx(tableClasses.cell, 'tabular tracking-wider text-ink-secondary')}>
+                      <td className={clsx(tableClasses.cell, 'tabular hidden text-ink-secondary md:table-cell')}>
+                        {customer.phoneNumber}
+                      </td>
+                      <td className={clsx(tableClasses.cell, 'tabular hidden tracking-wider text-ink-secondary lg:table-cell')}>
                         {customer.maskedNationalId}
                       </td>
-                      <td className={clsx(tableClasses.cell, 'text-right text-ink-secondary')}>{formatDate(customer.createdAt)}</td>
+                      <td className={clsx(tableClasses.cell, 'hidden text-right text-ink-secondary sm:table-cell')}>
+                        {formatDate(customer.createdAt)}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

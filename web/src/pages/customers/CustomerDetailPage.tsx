@@ -73,9 +73,7 @@ export function CustomerDetailPage() {
             <Avatar firstName={profile.firstName} lastName={profile.lastName} size="lg" />
             <div>
               <p className="text-lg font-semibold tracking-tight text-ink">{fullName}</p>
-              <p className="text-[13px] text-ink-tertiary">
-                {totalAccounts > 0 ? `${totalAccounts} hesap` : 'Henüz hesabı yok'}
-              </p>
+              <p className="text-[13px] text-ink-tertiary">{totalAccounts > 0 ? `${totalAccounts} hesap` : 'Henüz hesabı yok'}</p>
             </div>
           </div>
           <div className="grid flex-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">

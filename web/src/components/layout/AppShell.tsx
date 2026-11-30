@@ -1,16 +1,5 @@
 import { clsx } from 'clsx';
-import {
-  ChartColumnBig,
-  LayoutDashboard,
-  LogOut,
-  Menu,
-  Moon,
-  ReceiptText,
-  Sun,
-  Users,
-  X,
-  type LucideIcon,
-} from 'lucide-react';
+import { ChartColumnBig, LayoutDashboard, LogOut, Menu, Moon, ReceiptText, Sun, Users, X, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { useAuth } from '@/auth/AuthContext';
@@ -56,13 +45,17 @@ function Sidebar({ onNavigate }: { onNavigate: () => void }) {
             className={({ isActive }) =>
               clsx(
                 'group flex h-9 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors',
-                isActive ? 'bg-surface text-ink shadow-card ring-1 ring-line' : 'text-ink-secondary hover:bg-surface/60 hover:text-ink',
+                isActive
+                  ? 'bg-surface text-ink shadow-card ring-1 ring-line'
+                  : 'text-ink-secondary hover:bg-surface/60 hover:text-ink',
               )
             }
           >
             {({ isActive }) => (
               <>
-                <Icon className={clsx('size-[18px]', isActive ? 'text-accent' : 'text-ink-tertiary group-hover:text-ink-secondary')} />
+                <Icon
+                  className={clsx('size-[18px]', isActive ? 'text-accent' : 'text-ink-tertiary group-hover:text-ink-secondary')}
+                />
                 {label}
               </>
             )}
@@ -81,13 +74,7 @@ function Sidebar({ onNavigate }: { onNavigate: () => void }) {
           </div>
         </div>
         <div className="mt-3 flex gap-2">
-          <Button
-            variant="secondary"
-            size="sm"
-            className="flex-1"
-            onClick={toggle}
-            icon={theme === 'dark' ? <Sun /> : <Moon />}
-          >
+          <Button variant="secondary" size="sm" className="flex-1" onClick={toggle} icon={theme === 'dark' ? <Sun /> : <Moon />}>
             {theme === 'dark' ? 'Açık tema' : 'Koyu tema'}
           </Button>
           <Button variant="secondary" size="sm" onClick={signOut} aria-label="Çıkış yap" title="Çıkış yap">

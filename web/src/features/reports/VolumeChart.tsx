@@ -59,7 +59,15 @@ function toBuckets(rows: PeriodicRow[], currency: Currency, period: ReportPeriod
   for (let time = cursor; time < new Date(range.to).getTime(); time += dayMs) {
     const iso = new Date(time).toISOString();
     buckets.push(
-      byStart.get(iso) ?? { key: iso, label: bucketLabel(iso, period), deposit: 0, withdrawal: 0, transfer: 0, count: 0, failed: 0 },
+      byStart.get(iso) ?? {
+        key: iso,
+        label: bucketLabel(iso, period),
+        deposit: 0,
+        withdrawal: 0,
+        transfer: 0,
+        count: 0,
+        failed: 0,
+      },
     );
   }
   return buckets;
@@ -97,7 +105,9 @@ function ChartTooltip({
                 <span className="h-0.5 w-3 rounded-full" style={{ background: item.color }} />
                 {item.label}
               </span>
-              <span className="tabular text-[13px] font-semibold text-ink">{formatMoney(Number(entry?.value ?? 0), currency)}</span>
+              <span className="tabular text-[13px] font-semibold text-ink">
+                {formatMoney(Number(entry?.value ?? 0), currency)}
+              </span>
             </li>
           );
         })}
@@ -143,7 +153,9 @@ export function VolumeChart({ rows, currency, period, range, refreshing }: Volum
       </div>
 
       {!hasData && (
-        <p className="px-5 py-16 text-center text-[13px] text-ink-tertiary">Seçilen dönemde {currency} cinsinden başarılı işlem yok.</p>
+        <p className="px-5 py-16 text-center text-[13px] text-ink-tertiary">
+          Seçilen dönemde {currency} cinsinden başarılı işlem yok.
+        </p>
       )}
 
       {hasData && view === 'chart' && (
@@ -223,7 +235,9 @@ export function VolumeChart({ rows, currency, period, range, refreshing }: Volum
                       </td>
                     ))}
                     <td className={clsx(tableClasses.cell, 'tabular text-right')}>{formatCount(bucket.count)}</td>
-                    <td className={clsx(tableClasses.cell, 'tabular text-right text-ink-secondary')}>{formatCount(bucket.failed)}</td>
+                    <td className={clsx(tableClasses.cell, 'tabular text-right text-ink-secondary')}>
+                      {formatCount(bucket.failed)}
+                    </td>
                   </tr>
                 ))}
             </tbody>

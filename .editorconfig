@@ -63,3 +63,6 @@ dotnet_diagnostic.IDE0005.severity = none
 
 [tests/**.cs]
 dotnet_diagnostic.CA1707.severity = none
+
+[{web,scripts}/**.{ts,tsx,js,mjs,css,html}]
+indent_size = 2

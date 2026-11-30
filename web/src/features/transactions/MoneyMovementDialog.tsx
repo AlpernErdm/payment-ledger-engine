@@ -148,12 +148,7 @@ function MovementForm({ kind, account, onClose }: MovementFormProps) {
         </div>
       )}
 
-      <Field
-        label="Tutar"
-        htmlFor="amount"
-        error={amountError ?? undefined}
-        hint={projectedHint}
-      >
+      <Field label="Tutar" htmlFor="amount" error={amountError ?? undefined} hint={projectedHint}>
         <Input
           id="amount"
           inputMode="decimal"

@@ -49,9 +49,7 @@ export function TransactionDetails({ transaction }: { transaction: Transaction }
           <CircleAlert className="mt-0.5 size-4 shrink-0 text-negative" aria-hidden />
           <div>
             <p className="font-semibold text-ink">{errorMessageFor(transaction.failureCode)}</p>
-            <p className="mt-0.5 text-ink-secondary">
-              Başarısız işlem kayıt altına alındı; bakiyelerde değişiklik yapılmadı.
-            </p>
+            <p className="mt-0.5 text-ink-secondary">Başarısız işlem kayıt altına alındı; bakiyelerde değişiklik yapılmadı.</p>
           </div>
         </div>
       )}
