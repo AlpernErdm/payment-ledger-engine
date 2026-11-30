@@ -7,7 +7,8 @@ Müşterilerin hesaplarında bakiye tuttuğu, para yatırıp çektiği ve birbir
 - Çift kayıtlı defter mantığı (ledger entry + işlem sonrası bakiye), silinemez ve değiştirilemez işlem geçmişi
 - Deterministik satır kilitleme, idempotency, optimistic concurrency (ETag / `xmin`)
 - JWT + rol bazlı yetkilendirme, rate limiting, RFC 9457 ProblemDetails, yapısal loglama
-- **135 test** (77 unit + 58 integration, gerçek PostgreSQL ile) · **%93,4 satır kapsamı** · k6 yük testi
+- Personel (admin/operator/auditor) ve **bireysel müşteri** girişi; müşteriler yalnızca kendi kayıtlarına erişir
+- **160 test** (95 unit + 65 integration, gerçek PostgreSQL ile) · **%93,7 satır kapsamı** · k6 yük testi
 - **Web paneli**: React 19 + TypeScript + Tailwind CSS, açık/koyu tema, rol bazlı ekranlar, erişilebilir grafikler
 
 ![Genel bakış](docs/images/ui-dashboard.png)
@@ -28,6 +29,7 @@ Müşterilerin hesaplarında bakiye tuttuğu, para yatırıp çektiği ve birbir
 | Müşteriye ait birden fazla hesap | `POST /api/v1/customers/{id}/accounts` (TRY/USD/EUR/GBP), `GET .../accounts` |
 | Hesap detayı ve bakiye | `GET /api/v1/accounts/{id}` |
 | Aktif/pasif yönetimi | `PUT /api/v1/accounts/{id}/status` — pasif hesaba para giremez/çıkamaz |
+| Kullanıcıların kendi hesaplarına para yüklemesi, çekmesi ve başka kullanıcılara transferi | Müşteriler dijital bankacılığı etkinleştirip (`POST /api/v1/auth/customers/activate`) e-posta + şifreyle giriş yapar; yalnızca kendi kayıtlarını görür, kendi hesaplarına para yükler/çeker, başka müşterilere **hesap numarasıyla** transfer yapar |
 | Para yükleme / çekme / transfer | `POST /api/v1/transactions/deposits`, `/withdrawals`, `/transfers` |
 | Tutar ve bakiye kontrolleri | > 0, en fazla 2 ondalık, üst limit; yetersiz bakiye, para birimi uyuşmazlığı, pasif hesap |
 | Benzersiz işlem numarası | `TX` + `yyyyMMdd` + 10 karakter Crockford base32 (ör. `TX20261130K7M2Q9XA4B`), unique indeks |
@@ -63,15 +65,23 @@ docker compose up -d --build
 API açılışta migration'ları otomatik uygular. Gizli değerler ortam değişkenleriyle değiştirilebilir:
 `POSTGRES_PASSWORD`, `JWT_SIGNING_KEY`, `RATE_LIMIT_GLOBAL`, `RATE_LIMIT_TRANSACTIONS`.
 
-### Demo istemcileri
+### Demo hesapları
 
-Token almak için `POST /api/v1/auth/token` (client-credentials). Yalnızca Development ve Docker ortamlarında tanımlıdır; sırların yalnızca SHA-256 özetleri yapılandırmada tutulur.
+**Personel** — token için `POST /api/v1/auth/token` (client-credentials). Yalnızca Development ve Docker ortamlarında tanımlıdır; sırların yalnızca SHA-256 özetleri yapılandırmada tutulur.
 
 | clientId | clientSecret | Rol | Yetkiler |
 |---|---|---|---|
 | `admin` | `admin-dev-secret` | admin | Her şey |
-| `operator` | `operator-dev-secret` | operator | Müşteri/hesap yönetimi, para hareketleri, okuma |
+| `operator` | `operator-dev-secret` | operator | Müşteri/hesap yönetimi, para hareketleri, okuma (rapor yok) |
 | `auditor` | `auditor-dev-secret` | auditor | Okuma ve raporlar (para hareketi yapamaz) |
+
+**Bireysel müşteri** — token için `POST /api/v1/auth/customers/token` (e-posta + şifre). Demo verisi yüklendiğinde (aşağıda) hazır gelir:
+
+| E-posta | Şifre | Rol | Yetkiler |
+|---|---|---|---|
+| `ayse.yilmaz@example.com` | `DemoMusteri1` | customer | Kendi müşteri kaydı, hesapları, işlemleri ve ekstresi; kendi hesabını açma; kendi hesaplarına yatırma/çekme; herhangi bir hesaba transfer |
+
+Herhangi bir müşteri, personelin açtığı kaydındaki T.C. kimlik numarası ve e-postasıyla `/activate` sayfasından (veya `POST /api/v1/auth/customers/activate`) kendi şifresini belirleyebilir.
 
 ### Uçtan uca örnek
 
@@ -109,11 +119,27 @@ Müşteri ve hesaplar API üzerinden açılır. API her işleme o anın zamanın
 
 ## Web paneli
 
-`web/` altındaki tek sayfalık uygulama API'nin tüm yeteneklerini back-office kullanıcıları için görselleştirir. Docker'da nginx üzerinden servis edilir ve `/api` isteklerini API konteynerine yönlendirir; tarayıcı tek bir kaynakla konuştuğu için CORS gerekmez.
+`web/` altındaki tek sayfalık uygulama iki kitleye hizmet eder: **bireysel müşteriler** (internet şubesi) ve **banka personeli** (back-office). Docker'da nginx üzerinden servis edilir ve `/api` isteklerini API konteynerine yönlendirir; tarayıcı tek bir kaynakla konuştuğu için CORS gerekmez.
+
+**Müşteri ekranları**
 
 | Ekran | İçerik |
 |---|---|
-| Giriş | Rol seçerek tek tıkla demo girişi; token oturum deposunda tutulur, süresi dolunca otomatik çıkış |
+| Giriş / aktivasyon | "Bireysel müşteri" sekmesinde e-posta + şifre; ilk kullanımda T.C. kimlik no + e-postayla şifre belirleme (canlı şifre kuralı kontrolü) |
+| Hesaplarım | Para birimi bazında toplam varlık, hesap kartları, yeni hesap açma |
+| Hesap | Bakiye, kendi hesabına yatırma/çekme, transfer, hareketler ve ekstre |
+| Transfer | Alıcı **hesap numarasıyla** seçilir; 16 hane girilince alıcının maskeli adı (`Me**** De***`), para birimi ve durumu gösterilir, uygun olmayan hesap seçilemez |
+
+<p>
+  <img src="docs/images/ui-my-accounts.png" alt="Hesaplarım" width="49%" />
+  <img src="docs/images/ui-customer-transfer.png" alt="Hesap numarasıyla transfer" width="49%" />
+</p>
+
+**Personel ekranları**
+
+| Ekran | İçerik |
+|---|---|
+| Giriş | "Personel" sekmesinde rol seçerek tek tıkla demo girişi; token oturum deposunda tutulur, süresi dolunca otomatik çıkış |
 | Genel bakış | Hızlı işlemler, son müşteriler; admin/denetçi için son 30 günün başarı oranı, günlük hacim grafiği ve nakit akışı |
 | Müşteriler | Gecikmeli arama, sayfalı liste, Türkçe istemci doğrulamalı (T.C. kimlik no kontrol basamağı, E.164 telefon) oluşturma/düzenleme; düzenlemede ETag ile eşzamanlılık koruması |
 | Hesap | Bakiye kartı, para yatırma/çekme/transfer diyalogları (her açılışta yeni `Idempotency-Key`, işlem sonrası bakiye önizlemesi, alıcı hesap seçici), filtreli ve sıralanabilir hareketler, ekstre, aktif/pasif yönetimi |
@@ -125,7 +151,7 @@ Tasarım notları:
 - Renkler anlamsal token'lar olarak tanımlıdır; koyu tema ayrı seçilmiş tonlarla çalışır, sistem temasını izler ve elle değiştirilebilir.
 - Grafik paleti renk körlüğü simülasyonuyla doğrulanmıştır; seriler her zaman göstergeyle etiketlenir ve her grafiğin bir tablo görünümü vardır. Durum rozetleri renk yanında ikon ve metin taşır.
 - Yeniden yüklemede önceki veri düşük opaklıkla tutulur (içerik sıçraması yok); tablolar küçük ekranlarda ikincil sütunları gizler.
-- Yetkiler arayüzde de uygulanır: denetçi para hareketi butonlarını görmez, operasyon rolü raporlara erişemez (asıl kontrol yine API'dedir).
+- Yetkiler arayüzde de uygulanır: müşteri yalnızca kendi menüsünü görür, denetçi para hareketi butonlarını görmez, operasyon rolü raporlara erişemez (asıl kontrol yine API'dedir).
 
 <p>
   <img src="docs/images/ui-account.png" alt="Hesap ekranı" width="49%" />
@@ -180,10 +206,10 @@ dotnet test --settings coverlet.runsettings --collect:"XPlat Code Coverage"
 
 | Proje | Kapsam |
 |---|---|
-| `PaymentLedger.UnitTests` (77) | Domain kuralları ve durum makinesi, servisler (in-memory ledger sahtesi ile), validasyon kuralları, numara üreticileri |
-| `PaymentLedger.IntegrationTests` (58) | Testcontainers PostgreSQL 17 + `WebApplicationFactory`: tüm HTTP hattı, migration'lar, raporlar, yetkilendirme, rate limiting, DB tetikleyicileri ve kısıtları, **eşzamanlılık** (paralel çekim, ters yönlü transferler, aynı idempotency anahtarı, eşzamanlı güncelleme) |
+| `PaymentLedger.UnitTests` (95) | Domain kuralları ve durum makinesi, servisler (in-memory ledger sahtesi ile), validasyon kuralları, numara üreticileri |
+| `PaymentLedger.IntegrationTests` (65) | Testcontainers PostgreSQL 17 + `WebApplicationFactory`: tüm HTTP hattı, migration'lar, raporlar, yetkilendirme, rate limiting, DB tetikleyicileri ve kısıtları, **eşzamanlılık** (paralel çekim, ters yönlü transferler, aynı idempotency anahtarı, eşzamanlı güncelleme) |
 
-Satır kapsamı (migration'lar ve kaynak üretici kodu hariç): **%93,4** — Infrastructure %97,5 · Domain %96,0 · Api %93,6 · Application %85,5.
+Satır kapsamı (migration'lar ve kaynak üretici kodu hariç): **%93,7** — Infrastructure %97,7 · Api %95,4 · Domain %94,4 · Application %86,4.
 
 ### Yük testi (k6)
 

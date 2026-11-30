@@ -7,26 +7,54 @@
 
 ## Kimlik doğrulama ve roller
 
+İki tür kullanıcı vardır; ikisi de `Authorization: Bearer <accessToken>` ile çağrı yapar.
+
+**Personel (client-credentials)**
+
 ```http
 POST /api/v1/auth/token
-Content-Type: application/json
-
 { "clientId": "operator", "clientSecret": "operator-dev-secret" }
+```
+
+**Bireysel müşteri** — önce bir kez dijital bankacılık etkinleştirilir, sonra e-posta + şifreyle giriş yapılır:
+
+```http
+POST /api/v1/auth/customers/activate
+{ "nationalId": "10000000146", "email": "ayse.yilmaz@example.com", "password": "DemoMusteri1" }
+→ 204 No Content
+
+POST /api/v1/auth/customers/token
+{ "email": "ayse.yilmaz@example.com", "password": "DemoMusteri1" }
 ```
 
 ```json
 { "accessToken": "eyJhbGciOi...", "tokenType": "Bearer", "expiresIn": 3600 }
 ```
 
-Sonraki tüm isteklerde: `Authorization: Bearer <accessToken>`.
+- Aktivasyon, personelin açtığı müşteri kaydındaki T.C. kimlik no ve e-postanın eşleşmesini ister; şifre en az 10 karakter, büyük/küçük harf ve rakam içermelidir. Şifre PBKDF2 ile saklanır, personel dahil kimse göremez.
+- 5 hatalı girişte giriş 15 dakika kilitlenir (`SIGN_IN_LOCKED`). Bilinmeyen e-postalar da şifre doğrulaması kadar sürer; yanıt süresinden kayıtlı adres çıkarılamaz.
+- Müşteri token'ı `role=customer` ve `customer_id` talebini taşır.
 
 | Politika | Roller | Endpoint'ler |
 |---|---|---|
-| `CustomerManagement` | admin, operator | Müşteri oluşturma/güncelleme, hesap açma, hesap durumu |
-| `TransactionExecution` | admin, operator | Yatırma, çekme, transfer |
-| `LedgerRead` | admin, operator, auditor | Tüm okuma endpoint'leri |
-| `Reporting` | admin, auditor | `/api/v1/reports/*` |
-| anonim | — | `/api/v1/auth/token`, `/health/*`, `/openapi/v1.json`, `/scalar/v1` |
+| `CustomerManagement` | admin, operator | Müşteri oluşturma/güncelleme, hesap durumu |
+| `CustomerDirectory` | admin, operator, auditor | Müşteri arama/listeleme |
+| `AccountOpening` | admin, operator, customer | Hesap açma |
+| `TransactionExecution` | admin, operator, customer | Yatırma, çekme, transfer, alıcı sorgulama |
+| `LedgerRead` | admin, operator, auditor, customer | Müşteri/hesap/işlem okuma, hesap geçmişi |
+| `StatementRead` | admin, auditor, customer | Hesap ekstresi |
+| `Reporting` | admin, auditor | Nakit akışı, dönemsel rapor, istatistikler |
+| anonim | — | `/api/v1/auth/*`, `/health/*`, `/openapi/v1.json`, `/scalar/v1` |
+
+**Müşteri için sahiplik kuralları.** Rol bir endpoint'e erişim izni verir; kaydın müşteriye ait olup olmadığı ayrıca kontrol edilir:
+
+| İşlem | Müşteri için kural |
+|---|---|
+| Müşteri, hesap, hesap geçmişi, ekstre okuma | Yalnızca kendi kayıtları; başkasına ait kayıt `404` döner (varlığı sızdırılmaz) |
+| İşlem detayı | Kaynak veya hedef hesabı kendisine aitse görünür; defter kayıtlarından yalnızca kendi hesaplarınınkiler döner (alıcı, göndericinin bakiyesini göremez) |
+| Hesap açma | Yalnızca kendi adına |
+| Para yatırma / çekme | Yalnızca kendi hesaplarına / hesaplarından |
+| Transfer | Kaynak kendi hesabı olmalı; hedef herhangi bir hesap olabilir |
 
 ## Endpoint özeti
 
@@ -40,6 +68,9 @@ Sonraki tüm isteklerde: `Authorization: Bearer <accessToken>`.
 | GET | `/api/v1/customers/{customerId}/accounts` | Müşterinin hesapları | `200` |
 | GET | `/api/v1/accounts/{accountId}` | Hesap detayı ve bakiye | `200` |
 | PUT | `/api/v1/accounts/{accountId}/status` | Aktif / pasif yap | `200` |
+| GET | `/api/v1/accounts/recipient?accountNumber=` | Transfer öncesi alıcı sorgusu: para birimi, durum, maskeli ad | `200` |
+| POST | `/api/v1/auth/customers/activate` | Müşteri dijital bankacılık aktivasyonu | `204` |
+| POST | `/api/v1/auth/customers/token` | Müşteri girişi | `200` token |
 | GET | `/api/v1/accounts/{accountId}/transactions` | Hesap bazlı işlem geçmişi | `200` sayfalı liste |
 | POST | `/api/v1/transactions/deposits` | Para yatır | `201` (replay: `200`) |
 | POST | `/api/v1/transactions/withdrawals` | Para çek | `201` (replay: `200`) |
@@ -147,7 +178,12 @@ POST /api/v1/transactions/withdrawals
 
 POST /api/v1/transactions/transfers
 { "sourceAccountId": "…", "destinationAccountId": "…", "amount": 250.00, "description": "rent" }
+
+POST /api/v1/transactions/transfers
+{ "sourceAccountId": "…", "destinationAccountNumber": "4013736294501222", "amount": 250.00 }
 ```
+
+Transferde hedef ya `destinationAccountId` ya da `destinationAccountNumber` (16 hane, boşluklar yok sayılır) ile verilir; ikisi birden veya hiçbiri verilmezse `400`. Müşteriler başkalarının hesap kimliğini bilmediği için hesap numarasını kullanır; göndermeden önce `GET /api/v1/accounts/recipient?accountNumber=…` ile alıcının para birimi, durumu ve maskeli adı (`{"maskedHolderName":"Me**** De***", ...}`) gösterilebilir.
 
 Tutar kuralları: `> 0`, en fazla 2 ondalık, en fazla `1.000.000.000`; açıklama en fazla 250 karakter; transferde kaynak ve hedef farklı olmalı.
 
@@ -310,6 +346,10 @@ Tüm hatalar `application/problem+json` (RFC 9457) formatındadır ve her zaman 
 | 400 | `INVALID_IF_MATCH` | `If-Match` bir sürüm değil |
 | 401 | `UNAUTHORIZED` | Token yok, süresi dolmuş veya imza geçersiz |
 | 401 | `INVALID_CLIENT` | Token endpoint'inde hatalı istemci bilgisi |
+| 401 | `INVALID_CREDENTIALS` | Müşteri girişinde hatalı e-posta veya şifre |
+| 401 | `SIGN_IN_LOCKED` | 5 hatalı denemeden sonra 15 dakikalık giriş kilidi |
+| 409 | `DIGITAL_BANKING_ALREADY_ACTIVE` | Müşteri zaten etkinleştirilmiş |
+| 422 | `DIGITAL_BANKING_ACTIVATION_REJECTED` | T.C. kimlik no ve e-posta bir müşteri kaydıyla eşleşmedi |
 | 403 | `FORBIDDEN` | Rol yetkisi yok |
 | 404 | `CUSTOMER_NOT_FOUND`, `ACCOUNT_NOT_FOUND`, `TRANSACTION_NOT_FOUND`, `NOT_FOUND` | Kaynak yok |
 | 409 | `CUSTOMER_EMAIL_EXISTS`, `CUSTOMER_NATIONAL_ID_EXISTS`, `DUPLICATE_RESOURCE` | Tekillik ihlali |

@@ -7,6 +7,7 @@ PostgreSQL 17. Şema EF Core migration'larıyla yönetilir; tüm migration'ları
 ```mermaid
 erDiagram
     customers ||--o{ accounts : "sahibi"
+    customers ||--o| customer_logins : "dijital bankacılık"
     accounts ||--o{ transactions : "kaynak (source_account_id)"
     accounts ||--o{ transactions : "hedef (destination_account_id)"
     transactions ||--o{ ledger_entries : "üretir"
@@ -21,6 +22,15 @@ erDiagram
         char national_id UK "11 hane"
         timestamptz created_at
         timestamptz updated_at
+        xid xmin "concurrency token"
+    }
+    customer_logins {
+        uuid customer_id PK "FK customers"
+        varchar password_hash "PBKDF2"
+        int failed_attempts
+        timestamptz locked_until
+        timestamptz created_at
+        timestamptz last_signed_in_at
         xid xmin "concurrency token"
     }
     accounts {
@@ -66,6 +76,7 @@ erDiagram
 | Tablo | Amaç | Yazma deseni |
 |---|---|---|
 | `customers` | Müşteri profili | Ekle / güncelle (optimistic concurrency) |
+| `customer_logins` | Müşterinin dijital bankacılık şifre hash'i, hatalı deneme sayacı ve kilit süresi (müşteri başına en fazla bir satır) | Aktivasyonda eklenir; girişlerde sayaç güncellenir |
 | `accounts` | Hesap, para birimi, **anlık bakiye** | Bakiye yalnızca kilit altında güncellenir |
 | `transactions` | Her para hareketi talebi ve sonucu (başarısızlar dahil) | Yalnızca ekleme (sonuçlanmış kayıt değişmez) |
 | `ledger_entries` | Başarılı hareketlerin borç/alacak satırları ve işlem sonrası bakiye | Yalnızca ekleme |
@@ -170,6 +181,7 @@ Az hareketli hesaplarda aynı sorgu iki kısmi indeks üzerinde `BitmapOr` ile �
 | `InitialCreate` | Tablolar, PK/FK, CHECK kısıtları, indeksler |
 | `AddCustomerSearchIndexes` | `pg_trgm` eklentisi ve trigram GIN indeksleri |
 | `AddLedgerImmutabilityGuards` | Defter ve işlem geçmişini koruyan tetikleyiciler |
+| `AddCustomerLogins` | Müşteri girişi için `customer_logins` tablosu (PK = FK `customer_id`, `RESTRICT`) |
 
 Uygulama yolları:
 

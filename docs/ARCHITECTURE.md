@@ -132,8 +132,8 @@ Her başarılı para hareketi `ledger_entries` tablosuna borç/alacak satırlar�
 
 | Konu | Uygulama |
 |---|---|
-| Kimlik doğrulama | JWT Bearer (HS256), issuer/audience/ömür/imza doğrulaması, 30 sn saat kayması toleransı. Demo amaçlı client-credentials token endpoint'i; sırlar SHA-256 özet olarak saklanır ve sabit zamanlı karşılaştırılır. Üretimde harici bir IdP'ye (Keycloak, Entra ID) geçiş yalnızca yapılandırma değişikliğidir. |
-| Yetkilendirme | Varsayılan politika "kimliği doğrulanmış kullanıcı" (yeni endpoint'ler unutularak açık kalamaz). Roller: `admin`, `operator` (para hareketi yapabilir, rapor göremez), `auditor` (salt okuma + rapor). |
+| Kimlik doğrulama | JWT Bearer (HS256), issuer/audience/ömür/imza doğrulaması, 30 sn saat kayması toleransı. **Personel** client-credentials ile token alır; sırlar SHA-256 özet olarak saklanır ve sabit zamanlı karşılaştırılır. **Bireysel müşteriler** T.C. kimlik no + kayıtlı e-postayla dijital bankacılığı etkinleştirip kendi şifrelerini belirler; şifreler ASP.NET Core Identity'nin PBKDF2 hash'iyle `customer_logins` tablosunda tutulur, 5 hatalı denemede giriş 15 dk kilitlenir, bilinmeyen e-postada da hash doğrulaması yapılarak zamanlama farkıyla e-posta keşfi önlenir. Üretimde harici bir IdP'ye (Keycloak, Entra ID) geçiş yapılandırma değişikliğidir. |
+| Yetkilendirme | Varsayılan politika "kimliği doğrulanmış kullanıcı" (yeni endpoint'ler unutularak açık kalamaz). Roller: `admin`, `operator` (para hareketi yapabilir, rapor göremez), `auditor` (salt okuma + rapor), `customer`. Rol tabanlı politikaların üzerine Application katmanındaki `AccessGuard` **kaynak sahipliğini** uygular: müşteri yalnızca kendi müşteri kaydını, hesaplarını, işlemlerini ve ekstresini görür (başkasınınki `404`, varlığı sızdırılmaz), yalnızca kendi hesabından para çıkarır; işlem detayında karşı tarafın defter kaydı (bakiye) gizlenir. Kural servis katmanında olduğu için her giriş noktası (HTTP, ileride kuyruk tüketicisi) aynı korumayı alır. |
 | Girdi doğrulama | Tüm istek gövdeleri ve sorgu parametreleri doğrulanır; enum'lar yalnızca isimle kabul edilir; T.C. kimlik no kontrol basamakları doğrulanır; LIKE desenleri kaçışlanır; tüm SQL parametreli. |
 | Kişisel veri | T.C. kimlik no yanıtlarda maskelenir (`10*******46`), loglara kişisel veri yazılmaz. |
 | Kötüye kullanım | İstemci bazlı sabit pencereli rate limiting (genel, para hareketi, token endpoint'i IP bazlı), `429` + `Retry-After`; istek gövdesi 64 KB ile sınırlı. |
@@ -189,5 +189,5 @@ Yorum: düşük çekişmede gecikme düşük ve dağılım dardır. 20 satır ü
 ## 12. Bilinçli kapsam dışı bırakılanlar
 
 - Kur dönüşümlü (çapraz para birimli) transfer.
-- Son kullanıcı (müşteri) bazlı yetkilendirme: API back-office / servis istemcileri için tasarlandı. Müşteri kanalı eklendiğinde token'a `customer_id` talebi eklenip kaynak bazlı yetkilendirme (`IAuthorizationHandler`) ile hesap sahipliği kontrol edilebilir.
+- Müşteri şifre sıfırlama ve iki adımlı doğrulama (OTP): aktivasyon akışı hazırdır; e-posta/SMS sağlayıcısı eklendiğinde tek kullanımlık kod adımı bu akışa eklenebilir.
 - İşlem iptali / iade: geçmiş değiştirilemez olduğundan, ters kayıt üreten ayrı bir işlem türü olarak eklenmelidir.
