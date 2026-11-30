@@ -36,5 +36,16 @@ services:
       - "8080:8080"
     restart: unless-stopped
 
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    image: payment-ledger-web:latest
+    depends_on:
+      - api
+    ports:
+      - "3000:8080"
+    restart: unless-stopped
+
 volumes:
   postgres-data:
