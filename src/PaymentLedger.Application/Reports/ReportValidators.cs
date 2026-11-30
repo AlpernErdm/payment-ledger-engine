@@ -1,9 +1,10 @@
 using FluentValidation;
 using PaymentLedger.Application.Common;
+using PaymentLedger.Application.Common.Validation;
 
 namespace PaymentLedger.Application.Reports;
 
-internal sealed class PeriodicReportQueryValidator : AbstractValidator<PeriodicReportQuery>
+internal sealed class PeriodicReportQueryValidator : RequestValidator<PeriodicReportQuery>
 {
     public PeriodicReportQueryValidator()
     {
@@ -11,7 +12,7 @@ internal sealed class PeriodicReportQueryValidator : AbstractValidator<PeriodicR
     }
 }
 
-internal sealed class AccountStatementQueryValidator : AbstractValidator<AccountStatementQuery>
+internal sealed class AccountStatementQueryValidator : RequestValidator<AccountStatementQuery>
 {
     public AccountStatementQueryValidator()
     {

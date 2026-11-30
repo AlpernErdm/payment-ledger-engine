@@ -15,7 +15,7 @@ public static partial class IdempotencyKey
     private static partial Regex AllowedCharacters();
 }
 
-internal sealed class DepositRequestValidator : AbstractValidator<DepositRequest>
+internal sealed class DepositRequestValidator : RequestValidator<DepositRequest>
 {
     public DepositRequestValidator()
     {
@@ -25,7 +25,7 @@ internal sealed class DepositRequestValidator : AbstractValidator<DepositRequest
     }
 }
 
-internal sealed class WithdrawalRequestValidator : AbstractValidator<WithdrawalRequest>
+internal sealed class WithdrawalRequestValidator : RequestValidator<WithdrawalRequest>
 {
     public WithdrawalRequestValidator()
     {
@@ -35,7 +35,7 @@ internal sealed class WithdrawalRequestValidator : AbstractValidator<WithdrawalR
     }
 }
 
-internal sealed class TransferRequestValidator : AbstractValidator<TransferRequest>
+internal sealed class TransferRequestValidator : RequestValidator<TransferRequest>
 {
     public TransferRequestValidator()
     {
@@ -49,7 +49,7 @@ internal sealed class TransferRequestValidator : AbstractValidator<TransferReque
     }
 }
 
-internal sealed class TransactionHistoryQueryValidator : AbstractValidator<TransactionHistoryQuery>
+internal sealed class TransactionHistoryQueryValidator : RequestValidator<TransactionHistoryQuery>
 {
     public TransactionHistoryQueryValidator()
     {

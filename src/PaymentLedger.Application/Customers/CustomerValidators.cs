@@ -26,7 +26,7 @@ internal static class CustomerRules
             .WithMessage("'{PropertyName}' must be in E.164 format, e.g. +905321234567.");
 }
 
-internal sealed class CreateCustomerRequestValidator : AbstractValidator<CreateCustomerRequest>
+internal sealed class CreateCustomerRequestValidator : RequestValidator<CreateCustomerRequest>
 {
     public CreateCustomerRequestValidator()
     {
@@ -41,7 +41,7 @@ internal sealed class CreateCustomerRequestValidator : AbstractValidator<CreateC
     }
 }
 
-internal sealed class UpdateCustomerRequestValidator : AbstractValidator<UpdateCustomerRequest>
+internal sealed class UpdateCustomerRequestValidator : RequestValidator<UpdateCustomerRequest>
 {
     public UpdateCustomerRequestValidator()
     {
@@ -52,7 +52,7 @@ internal sealed class UpdateCustomerRequestValidator : AbstractValidator<UpdateC
     }
 }
 
-internal sealed class CustomerSearchQueryValidator : AbstractValidator<CustomerSearchQuery>
+internal sealed class CustomerSearchQueryValidator : RequestValidator<CustomerSearchQuery>
 {
     public CustomerSearchQueryValidator()
     {

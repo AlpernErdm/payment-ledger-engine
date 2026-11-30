@@ -1,8 +1,9 @@
 using FluentValidation;
+using PaymentLedger.Application.Common.Validation;
 
 namespace PaymentLedger.Application.Accounts;
 
-internal sealed class OpenAccountRequestValidator : AbstractValidator<OpenAccountRequest>
+internal sealed class OpenAccountRequestValidator : RequestValidator<OpenAccountRequest>
 {
     public OpenAccountRequestValidator()
     {
@@ -10,7 +11,7 @@ internal sealed class OpenAccountRequestValidator : AbstractValidator<OpenAccoun
     }
 }
 
-internal sealed class ChangeAccountStatusRequestValidator : AbstractValidator<ChangeAccountStatusRequest>
+internal sealed class ChangeAccountStatusRequestValidator : RequestValidator<ChangeAccountStatusRequest>
 {
     public ChangeAccountStatusRequestValidator()
     {

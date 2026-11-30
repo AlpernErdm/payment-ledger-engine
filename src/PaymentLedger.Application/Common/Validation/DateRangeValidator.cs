@@ -2,7 +2,7 @@ using FluentValidation;
 
 namespace PaymentLedger.Application.Common.Validation;
 
-internal sealed class DateRangeValidator : AbstractValidator<DateRange>
+internal sealed class DateRangeValidator : RequestValidator<DateRange>
 {
     public DateRangeValidator()
     {
