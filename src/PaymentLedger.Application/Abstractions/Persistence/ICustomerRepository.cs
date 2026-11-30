@@ -8,6 +8,8 @@ public interface ICustomerRepository
 
     Task<bool> ExistsAsync(Guid customerId, CancellationToken cancellationToken);
 
+    Task<Customer?> FindByNationalIdAsync(string nationalId, CancellationToken cancellationToken);
+
     Task<bool> IsEmailTakenAsync(string normalizedEmail, Guid? excludedCustomerId, CancellationToken cancellationToken);
 
     Task<bool> IsNationalIdTakenAsync(string nationalId, CancellationToken cancellationToken);

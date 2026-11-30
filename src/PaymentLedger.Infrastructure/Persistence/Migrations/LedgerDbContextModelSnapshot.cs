@@ -162,6 +162,49 @@ namespace PaymentLedger.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("PaymentLedger.Domain.Customers.CustomerLogin", b =>
+                {
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("FailedAttempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("failed_attempts");
+
+                    b.Property<DateTimeOffset?>("LastSignedInAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_signed_in_at");
+
+                    b.Property<DateTimeOffset?>("LockedUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("locked_until");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("password_hash");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("CustomerId")
+                        .HasName("pk_customer_logins");
+
+                    b.ToTable("customer_logins", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_customer_logins_failed_attempts_non_negative", "failed_attempts >= 0");
+                        });
+                });
+
             modelBuilder.Entity("PaymentLedger.Domain.Transactions.LedgerEntry", b =>
                 {
                     b.Property<long>("Id")
@@ -342,6 +385,16 @@ namespace PaymentLedger.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_accounts_customers_customer_id");
+                });
+
+            modelBuilder.Entity("PaymentLedger.Domain.Customers.CustomerLogin", b =>
+                {
+                    b.HasOne("PaymentLedger.Domain.Customers.Customer", null)
+                        .WithOne()
+                        .HasForeignKey("PaymentLedger.Domain.Customers.CustomerLogin", "CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_customer_logins_customers_customer_id");
                 });
 
             modelBuilder.Entity("PaymentLedger.Domain.Transactions.LedgerEntry", b =>

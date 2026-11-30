@@ -4,6 +4,7 @@ using System.Text;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
+using PaymentLedger.Application.CustomerAccess;
 
 namespace PaymentLedger.Api.Security;
 
@@ -14,6 +15,8 @@ public sealed record AccessTokenResponse(string AccessToken, string TokenType, i
 public interface IAccessTokenIssuer
 {
     AccessTokenResponse? Issue(string? clientId, string? clientSecret);
+
+    AccessTokenResponse IssueForCustomer(CustomerIdentity customer);
 }
 
 internal sealed class AccessTokenIssuer(
@@ -23,6 +26,8 @@ internal sealed class AccessTokenIssuer(
 {
     public const string SubjectClaim = "sub";
     public const string RoleClaim = "role";
+    public const string CustomerIdClaim = "customer_id";
+    public const string NameClaim = "name";
 
     private readonly JsonWebTokenHandler _tokenHandler = new();
 
@@ -39,12 +44,25 @@ internal sealed class AccessTokenIssuer(
             return null;
         }
 
+        var claims = new List<Claim> { new(SubjectClaim, client.ClientId) };
+        claims.AddRange(client.Roles.Select(role => new Claim(RoleClaim, role)));
+        return CreateToken(claims);
+    }
+
+    public AccessTokenResponse IssueForCustomer(CustomerIdentity customer) =>
+        CreateToken(
+        [
+            new Claim(SubjectClaim, $"customer:{customer.CustomerId}"),
+            new Claim(RoleClaim, Roles.Customer),
+            new Claim(CustomerIdClaim, customer.CustomerId.ToString()),
+            new Claim(NameClaim, customer.FullName),
+        ]);
+
+    private AccessTokenResponse CreateToken(IEnumerable<Claim> claims)
+    {
         var jwt = jwtOptions.Value;
         var now = timeProvider.GetUtcNow();
         var lifetime = TimeSpan.FromMinutes(jwt.AccessTokenLifetimeMinutes);
-
-        var claims = new List<Claim> { new(SubjectClaim, client.ClientId) };
-        claims.AddRange(client.Roles.Select(role => new Claim(RoleClaim, role)));
 
         var descriptor = new SecurityTokenDescriptor
         {

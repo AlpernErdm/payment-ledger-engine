@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using PaymentLedger.Application.Abstractions.Security;
 
 namespace PaymentLedger.Api.Security;
 
@@ -15,6 +16,8 @@ internal static class SecurityServiceCollectionExtensions
 
         services.AddOptions<ApiClientsOptions>().BindConfiguration(ApiClientsOptions.SectionName);
         services.AddSingleton<IAccessTokenIssuer, AccessTokenIssuer>();
+        services.AddHttpContextAccessor();
+        services.AddScoped<ICurrentUser, HttpCurrentUser>();
 
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
         services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)

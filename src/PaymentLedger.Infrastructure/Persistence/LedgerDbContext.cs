@@ -14,6 +14,8 @@ public sealed class LedgerDbContext(DbContextOptions<LedgerDbContext> options) :
 
     public DbSet<Customer> Customers => Set<Customer>();
 
+    public DbSet<CustomerLogin> CustomerLogins => Set<CustomerLogin>();
+
     public DbSet<Account> Accounts => Set<Account>();
 
     public DbSet<Transaction> Transactions => Set<Transaction>();

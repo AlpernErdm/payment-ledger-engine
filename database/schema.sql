@@ -292,3 +292,31 @@ BEGIN
 END $EF$;
 COMMIT;
 
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM __ef_migrations_history WHERE "migration_id" = '20261130170639_AddCustomerLogins') THEN
+    CREATE TABLE customer_logins (
+        customer_id uuid NOT NULL,
+        password_hash character varying(256) NOT NULL,
+        failed_attempts integer NOT NULL,
+        locked_until timestamp with time zone,
+        created_at timestamp with time zone NOT NULL,
+        last_signed_in_at timestamp with time zone,
+        CONSTRAINT pk_customer_logins PRIMARY KEY (customer_id),
+        CONSTRAINT ck_customer_logins_failed_attempts_non_negative CHECK (failed_attempts >= 0),
+        CONSTRAINT fk_customer_logins_customers_customer_id FOREIGN KEY (customer_id) REFERENCES customers (id) ON DELETE RESTRICT
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM __ef_migrations_history WHERE "migration_id" = '20261130170639_AddCustomerLogins') THEN
+    INSERT INTO __ef_migrations_history (migration_id, product_version)
+    VALUES ('20261130170639_AddCustomerLogins', '10.0.15');
+    END IF;
+END $EF$;
+COMMIT;
+

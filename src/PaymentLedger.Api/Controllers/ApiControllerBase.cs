@@ -43,6 +43,7 @@ public abstract class ApiControllerBase : ControllerBase
     {
         var (statusCode, title) = error.Type switch
         {
+            ErrorType.Unauthorized => (StatusCodes.Status401Unauthorized, "Authentication failed"),
             ErrorType.NotFound => (StatusCodes.Status404NotFound, "Resource not found"),
             ErrorType.Conflict => (StatusCodes.Status409Conflict, "Conflict"),
             ErrorType.PreconditionFailed => (StatusCodes.Status412PreconditionFailed, "Precondition failed"),

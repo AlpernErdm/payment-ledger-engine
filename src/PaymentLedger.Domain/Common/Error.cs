@@ -3,6 +3,7 @@ namespace PaymentLedger.Domain.Common;
 public enum ErrorType
 {
     Validation,
+    Unauthorized,
     NotFound,
     Conflict,
     PreconditionFailed,
@@ -12,6 +13,8 @@ public enum ErrorType
 public record Error(string Code, string Message, ErrorType Type)
 {
     public static Error Validation(string code, string message) => new(code, message, ErrorType.Validation);
+
+    public static Error Unauthorized(string code, string message) => new(code, message, ErrorType.Unauthorized);
 
     public static Error NotFound(string code, string message) => new(code, message, ErrorType.NotFound);
 

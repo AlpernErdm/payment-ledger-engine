@@ -11,6 +11,9 @@ public static class AccountErrors
     public static Error NotFound(Guid accountId) =>
         Error.NotFound("ACCOUNT_NOT_FOUND", $"Account '{accountId}' was not found.");
 
+    public static Error NotFoundByNumber(string accountNumber) =>
+        Error.NotFound("ACCOUNT_NOT_FOUND", $"Account number '{accountNumber}' was not found.");
+
     public static Error Inactive(Guid accountId) =>
         Error.BusinessRule(InactiveCode, $"Account '{accountId}' is not active.");
 
