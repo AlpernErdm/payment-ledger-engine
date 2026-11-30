@@ -91,13 +91,12 @@ public sealed class TransactionsController(
 
         if (transaction.Status == TransactionStatus.Failed)
         {
-            var problem = CreateProblem(
+            return CreateProblem(
                 StatusCodes.Status422UnprocessableEntity,
                 transaction.FailureCode ?? "TRANSACTION_FAILED",
                 "Transaction failed",
-                transaction.FailureReason);
-            ((ProblemDetails)problem.Value!).Extensions["transaction"] = transaction;
-            return problem;
+                transaction.FailureReason,
+                new Dictionary<string, object?> { ["transaction"] = transaction });
         }
 
         return isReplay

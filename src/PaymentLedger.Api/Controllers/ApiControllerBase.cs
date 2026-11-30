@@ -21,10 +21,21 @@ public abstract class ApiControllerBase : ControllerBase
     protected IActionResult ToProblem(Error error) =>
         error is ValidationError validation ? ToValidationProblem(validation) : CreateProblem(error);
 
-    protected ObjectResult CreateProblem(int statusCode, string code, string title, string? detail)
+    protected ObjectResult CreateProblem(
+        int statusCode,
+        string code,
+        string title,
+        string? detail,
+        IReadOnlyDictionary<string, object?>? extensions = null)
     {
         var problem = ProblemDetailsFactory.CreateProblemDetails(HttpContext, statusCode, title, detail: detail);
         problem.Extensions[ProblemDetailsConventions.CodeKey] = code;
+
+        foreach (var (key, value) in extensions ?? new Dictionary<string, object?>())
+        {
+            problem.Extensions[key] = value;
+        }
+
         return new ObjectResult(problem) { StatusCode = statusCode, ContentTypes = { ProblemJson } };
     }
 
