@@ -16,7 +16,14 @@ POST /api/v1/auth/token
 { "clientId": "operator", "clientSecret": "operator-dev-secret" }
 ```
 
-**Bireysel müşteri** — önce bir kez dijital bankacılık etkinleştirilir, sonra e-posta + şifreyle giriş yapılır:
+**Bireysel müşteri** — yeni kullanıcı kayıt olur (yanıt doğrudan token'dır) ya da personelin açtığı mevcut müşteri bir kez dijital bankacılığı etkinleştirir; sonra e-posta + şifreyle giriş yapılır:
+
+```http
+POST /api/v1/auth/customers/register
+{ "firstName": "Zehra", "lastName": "Doğan", "email": "zehra@example.com", "phoneNumber": "+905551234567", "nationalId": "21095170904", "password": "YeniMusteri2026" }
+→ 201 Created  { "accessToken": "…", "tokenType": "Bearer", "expiresIn": 3600 }
+```
+
 
 ```http
 POST /api/v1/auth/customers/activate
@@ -69,7 +76,8 @@ POST /api/v1/auth/customers/token
 | GET | `/api/v1/accounts/{accountId}` | Hesap detayı ve bakiye | `200` |
 | PUT | `/api/v1/accounts/{accountId}/status` | Aktif / pasif yap | `200` |
 | GET | `/api/v1/accounts/recipient?accountNumber=` | Transfer öncesi alıcı sorgusu: para birimi, durum, maskeli ad | `200` |
-| POST | `/api/v1/auth/customers/activate` | Müşteri dijital bankacılık aktivasyonu | `204` |
+| POST | `/api/v1/auth/customers/register` | Yeni müşteri kaydı (müşteri + giriş + TRY hesabı), doğrudan token döner | `201` token |
+| POST | `/api/v1/auth/customers/activate` | Mevcut müşteri için dijital bankacılık aktivasyonu | `204` |
 | POST | `/api/v1/auth/customers/token` | Müşteri girişi | `200` token |
 | GET | `/api/v1/accounts/{accountId}/transactions` | Hesap bazlı işlem geçmişi | `200` sayfalı liste |
 | POST | `/api/v1/transactions/deposits` | Para yatır | `201` (replay: `200`) |

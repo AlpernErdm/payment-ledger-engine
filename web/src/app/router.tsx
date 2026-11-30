@@ -9,6 +9,7 @@ import { DashboardPage } from '@/pages/DashboardPage';
 import { LoginPage } from '@/pages/LoginPage';
 import { MyAccountsPage } from '@/pages/MyAccountsPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
+import { RegisterPage } from '@/pages/RegisterPage';
 import { ReportsPage } from '@/pages/ReportsPage';
 import { TransactionLookupPage } from '@/pages/TransactionLookupPage';
 import { RequireAuth, RequireCustomerDirectory, RequireReports } from './RequireAuth';
@@ -21,6 +22,7 @@ function HomePage() {
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
   { path: '/activate', element: <ActivatePage /> },
+  { path: '/register', element: <RegisterPage /> },
   {
     element: (
       <RequireAuth>

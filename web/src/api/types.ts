@@ -230,3 +230,7 @@ export interface TransferDestination {
   accountId?: string;
   accountNumber?: string;
 }
+
+export interface CustomerRegistration extends NewCustomerInput {
+  password: string;
+}

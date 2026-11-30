@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, Fingerprint, LockKeyhole, Mail } from 'lucide-react';
+import { ArrowLeft, Fingerprint, LockKeyhole, Mail } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ApiError } from '@/api/client';
@@ -7,14 +7,9 @@ import { AuthLayout } from '@/components/layout/AuthLayout';
 import { Button } from '@/components/ui/Button';
 import { InlineError } from '@/components/ui/Feedback';
 import { Field, Input } from '@/components/ui/Form';
+import { isStrongPassword, PasswordRules } from '@/features/auth/PasswordRules';
 import { errorMessageFor } from '@/lib/labels';
 import { isValidEmail, isValidNationalId } from '@/lib/validation';
-
-const passwordRules = [
-  { label: 'En az 10 karakter', test: (value: string) => value.length >= 10 },
-  { label: 'Büyük ve küçük harf', test: (value: string) => /\p{Lu}/u.test(value) && /\p{Ll}/u.test(value) },
-  { label: 'En az bir rakam', test: (value: string) => /\d/.test(value) },
-];
 
 type Errors = Partial<Record<'nationalId' | 'email' | 'password' | 'confirmation', string>>;
 
@@ -25,7 +20,7 @@ export function ActivatePage() {
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [errors, setErrors] = useState<Errors>({});
-  const [formError, setFormError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<{ message: string; notACustomer: boolean } | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const validate = (): Errors => {
@@ -36,7 +31,7 @@ export function ActivatePage() {
     if (!isValidEmail(email)) {
       found.email = 'Bankaya kayıtlı e-posta adresinizi girin.';
     }
-    if (!passwordRules.every((rule) => rule.test(password))) {
+    if (!isStrongPassword(password)) {
       found.password = 'Şifre aşağıdaki kuralların tümünü karşılamalı.';
     }
     if (confirmation !== password) {
@@ -49,7 +44,7 @@ export function ActivatePage() {
     event.preventDefault();
     const found = validate();
     setErrors(found);
-    setFormError(null);
+    setFailure(null);
     if (Object.keys(found).length > 0) {
       return;
     }
@@ -59,7 +54,14 @@ export function ActivatePage() {
       await authApi.activateDigitalBanking(nationalId, email.trim(), password);
       navigate('/login', { replace: true, state: { email: email.trim(), activated: true } });
     } catch (caught) {
-      setFormError(caught instanceof ApiError ? errorMessageFor(caught.code, caught.message) : 'Etkinleştirme tamamlanamadı.');
+      setFailure(
+        caught instanceof ApiError
+          ? {
+              message: errorMessageFor(caught.code, caught.message),
+              notACustomer: caught.code === 'DIGITAL_BANKING_ACTIVATION_REJECTED',
+            }
+          : { message: 'Etkinleştirme tamamlanamadı.', notACustomer: false },
+      );
     } finally {
       setSubmitting(false);
     }
@@ -73,7 +75,8 @@ export function ActivatePage() {
       </Link>
       <h2 className="mt-6 text-2xl font-semibold tracking-tight">Dijital bankacılığı etkinleştirin</h2>
       <p className="mt-1.5 text-sm text-ink-secondary">
-        Kimlik numaranız ve bankaya kayıtlı e-postanızla kendi şifrenizi belirleyin. Şifrenizi personel dahil kimse göremez.
+        Zaten müşterimizseniz, kimlik numaranız ve bankaya kayıtlı e-postanızla kendi şifrenizi belirleyin. Şifrenizi personel
+        dahil kimse göremez.
       </p>
 
       <form onSubmit={submit} noValidate className="mt-8 space-y-5">
@@ -111,20 +114,7 @@ export function ActivatePage() {
             invalid={Boolean(errors.password)}
           />
         </Field>
-        <ul className="-mt-2 grid grid-cols-3 gap-2">
-          {passwordRules.map((rule) => {
-            const met = rule.test(password);
-            return (
-              <li
-                key={rule.label}
-                className={`flex items-center gap-1.5 text-[11px] ${met ? 'text-positive' : 'text-ink-tertiary'}`}
-              >
-                <Check className={`size-3.5 ${met ? 'opacity-100' : 'opacity-30'}`} aria-hidden />
-                {rule.label}
-              </li>
-            );
-          })}
-        </ul>
+        <PasswordRules password={password} />
         <Field label="Yeni şifre (tekrar)" htmlFor="confirmation" error={errors.confirmation}>
           <Input
             id="confirmation"
@@ -137,12 +127,31 @@ export function ActivatePage() {
           />
         </Field>
 
-        {formError && <InlineError message={formError} />}
+        {failure && (
+          <div className="space-y-2">
+            <InlineError message={failure.message} />
+            {failure.notACustomer && (
+              <p className="text-[13px] text-ink-secondary">
+                Henüz müşterimiz değil misiniz?{' '}
+                <Link to="/register" className="font-medium text-accent-ink hover:underline">
+                  Hemen müşteri olun
+                </Link>
+              </p>
+            )}
+          </div>
+        )}
 
         <Button type="submit" className="w-full" loading={submitting}>
           Etkinleştir
         </Button>
       </form>
+
+      <p className="mt-6 text-center text-[13px] text-ink-secondary">
+        Bankamızda kaydınız yok mu?{' '}
+        <Link to="/register" className="font-medium text-accent-ink hover:underline">
+          Müşteri olun
+        </Link>
+      </p>
     </AuthLayout>
   );
 }

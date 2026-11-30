@@ -7,6 +7,7 @@ import type {
   Currency,
   Customer,
   CustomerInput,
+  CustomerRegistration,
   DateRange,
   HistoryFilters,
   HistoryItem,
@@ -29,6 +30,8 @@ export const authApi = {
     request<AccessToken>(`${base}/auth/token`, { method: 'POST', body: { clientId, clientSecret } }),
   issueCustomerToken: (email: string, password: string) =>
     request<AccessToken>(`${base}/auth/customers/token`, { method: 'POST', body: { email, password } }),
+  registerCustomer: (input: CustomerRegistration) =>
+    request<AccessToken>(`${base}/auth/customers/register`, { method: 'POST', body: input }),
   activateDigitalBanking: (nationalId: string, email: string, password: string) =>
     request<undefined>(`${base}/auth/customers/activate`, { method: 'POST', body: { nationalId, email, password } }),
 };

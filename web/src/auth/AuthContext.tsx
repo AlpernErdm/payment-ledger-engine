@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { configureApiClient } from '@/api/client';
 import { authApi } from '@/api/endpoints';
-import type { AccessToken } from '@/api/types';
+import type { AccessToken, CustomerRegistration } from '@/api/types';
 import { forgetSession, permissions, persistSession, readSession, sessionFromToken, type Session } from './session';
 
 interface Capabilities {
@@ -19,6 +19,7 @@ interface AuthContextValue {
   session: Session | null;
   signIn: (clientId: string, clientSecret: string) => Promise<void>;
   signInCustomer: (email: string, password: string) => Promise<void>;
+  registerCustomer: (input: CustomerRegistration) => Promise<void>;
   signOut: () => void;
   can: Capabilities;
 }
@@ -67,12 +68,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [start],
   );
 
+  const registerCustomer = useCallback(
+    async (input: CustomerRegistration) => start(await authApi.registerCustomer(input)),
+    [start],
+  );
+
   const value = useMemo<AuthContextValue>(() => {
     const roles = session?.roles ?? [];
     return {
       session,
       signIn,
       signInCustomer,
+      registerCustomer,
       signOut,
       can: {
         isCustomer: permissions.isCustomer(roles),
@@ -84,7 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         viewReports: permissions.canViewReports(roles),
       },
     };
-  }, [session, signIn, signInCustomer, signOut]);
+  }, [session, signIn, signInCustomer, registerCustomer, signOut]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

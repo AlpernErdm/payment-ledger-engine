@@ -162,12 +162,22 @@ export function LoginPage() {
       </form>
 
       {mode === 'customer' && (
-        <p className="mt-5 text-center text-[13px] text-ink-secondary">
-          İlk kez mi giriş yapıyorsunuz?{' '}
-          <Link to="/activate" className="font-medium text-accent-ink hover:underline">
-            Dijital bankacılığı etkinleştirin
+        <div className="mt-5 grid grid-cols-2 gap-2">
+          <Link
+            to="/register"
+            className="rounded-xl border border-line bg-surface px-3 py-2.5 text-center transition-[border-color,box-shadow] hover:border-line-strong hover:shadow-card"
+          >
+            <span className="block text-[13px] font-semibold text-ink">Müşteri olun</span>
+            <span className="block text-[11px] text-ink-tertiary">Bankamızda kaydınız yoksa</span>
           </Link>
-        </p>
+          <Link
+            to="/activate"
+            className="rounded-xl border border-line bg-surface px-3 py-2.5 text-center transition-[border-color,box-shadow] hover:border-line-strong hover:shadow-card"
+          >
+            <span className="block text-[13px] font-semibold text-ink">Şifre belirleyin</span>
+            <span className="block text-[11px] text-ink-tertiary">Müşteriyseniz, ilk girişte</span>
+          </Link>
+        </div>
       )}
 
       <div className="mt-10">

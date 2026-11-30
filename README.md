@@ -29,7 +29,7 @@ Müşterilerin hesaplarında bakiye tuttuğu, para yatırıp çektiği ve birbir
 | Müşteriye ait birden fazla hesap | `POST /api/v1/customers/{id}/accounts` (TRY/USD/EUR/GBP), `GET .../accounts` |
 | Hesap detayı ve bakiye | `GET /api/v1/accounts/{id}` |
 | Aktif/pasif yönetimi | `PUT /api/v1/accounts/{id}/status` — pasif hesaba para giremez/çıkamaz |
-| Kullanıcıların kendi hesaplarına para yüklemesi, çekmesi ve başka kullanıcılara transferi | Müşteriler dijital bankacılığı etkinleştirip (`POST /api/v1/auth/customers/activate`) e-posta + şifreyle giriş yapar; yalnızca kendi kayıtlarını görür, kendi hesaplarına para yükler/çeker, başka müşterilere **hesap numarasıyla** transfer yapar |
+| Kullanıcıların kendi hesaplarına para yüklemesi, çekmesi ve başka kullanıcılara transferi | Yeni kullanıcı online kayıt olur (`POST /api/v1/auth/customers/register`: müşteri + giriş + TRY hesabı tek işlemde) ya da mevcut müşteri dijital bankacılığı etkinleştirir (`POST /api/v1/auth/customers/activate`); e-posta + şifreyle giriş yapar; yalnızca kendi kayıtlarını görür, kendi hesaplarına para yükler/çeker, başka müşterilere **hesap numarasıyla** transfer yapar |
 | Para yükleme / çekme / transfer | `POST /api/v1/transactions/deposits`, `/withdrawals`, `/transfers` |
 | Tutar ve bakiye kontrolleri | > 0, en fazla 2 ondalık, üst limit; yetersiz bakiye, para birimi uyuşmazlığı, pasif hesap |
 | Benzersiz işlem numarası | `TX` + `yyyyMMdd` + 10 karakter Crockford base32 (ör. `TX20261130K7M2Q9XA4B`), unique indeks |
@@ -81,7 +81,7 @@ API açılışta migration'ları otomatik uygular. Gizli değerler ortam değiş
 |---|---|---|---|
 | `ayse.yilmaz@example.com` | `DemoMusteri1` | customer | Kendi müşteri kaydı, hesapları, işlemleri ve ekstresi; kendi hesabını açma; kendi hesaplarına yatırma/çekme; herhangi bir hesaba transfer |
 
-Herhangi bir müşteri, personelin açtığı kaydındaki T.C. kimlik numarası ve e-postasıyla `/activate` sayfasından (veya `POST /api/v1/auth/customers/activate`) kendi şifresini belirleyebilir.
+Yeni kullanıcılar `/register` sayfasından (`POST /api/v1/auth/customers/register`) kendileri müşteri olabilir: müşteri kaydı, giriş bilgisi ve TRY vadesiz hesap tek veritabanı işleminde oluşturulur ve kullanıcı doğrudan oturum açar. Personelin daha önce açtığı müşteriler ise T.C. kimlik numarası ve kayıtlı e-postalarıyla `/activate` sayfasından kendi şifrelerini belirler.
 
 ### Uçtan uca örnek
 
@@ -125,7 +125,7 @@ Müşteri ve hesaplar API üzerinden açılır. API her işleme o anın zamanın
 
 | Ekran | İçerik |
 |---|---|
-| Giriş / aktivasyon | "Bireysel müşteri" sekmesinde e-posta + şifre; ilk kullanımda T.C. kimlik no + e-postayla şifre belirleme (canlı şifre kuralı kontrolü) |
+| Giriş / kayıt / aktivasyon | "Bireysel müşteri" sekmesinde e-posta + şifre; **Müşteri olun** ile online kayıt (TRY hesabı otomatik açılır, doğrudan giriş); mevcut müşteriler için T.C. kimlik no + e-postayla şifre belirleme; canlı şifre kuralı kontrolü |
 | Hesaplarım | Para birimi bazında toplam varlık, hesap kartları, yeni hesap açma |
 | Hesap | Bakiye, kendi hesabına yatırma/çekme, transfer, hareketler ve ekstre |
 | Transfer | Alıcı **hesap numarasıyla** seçilir; 16 hane girilince alıcının maskeli adı (`Me**** De***`), para birimi ve durumu gösterilir, uygun olmayan hesap seçilemez |
