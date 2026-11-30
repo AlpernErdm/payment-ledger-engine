@@ -6,7 +6,7 @@ namespace PaymentLedger.Infrastructure.Persistence;
 public sealed class DesignTimeLedgerDbContextFactory : IDesignTimeDbContextFactory<LedgerDbContext>
 {
     private const string DesignTimeConnectionString =
-        "Host=localhost;Port=5432;Database=payment_ledger;Username=postgres;Password=postgres";
+        "Host=localhost;Port=5434;Database=payment_ledger;Username=ledger;Password=ledger";
 
     public LedgerDbContext CreateDbContext(string[] args)
     {
