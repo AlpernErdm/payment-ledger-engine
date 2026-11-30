@@ -7,6 +7,7 @@ using PaymentLedger.Application.Reports;
 using PaymentLedger.Domain.Accounts;
 using PaymentLedger.Domain.Common;
 using PaymentLedger.Domain.Transactions;
+using PaymentLedger.UnitTests.Application.Fakes;
 using PaymentLedger.UnitTests.Domain;
 
 namespace PaymentLedger.UnitTests.Application;
@@ -25,6 +26,7 @@ public sealed class ReportServiceTests
             new DateRangeValidator(),
             new PeriodicReportQueryValidator(),
             new AccountStatementQueryValidator(),
+            new AccessGuard(FakeCurrentUser.Staff(), _accounts),
             new FakeTimeProvider(DomainTestData.Now));
     }
 

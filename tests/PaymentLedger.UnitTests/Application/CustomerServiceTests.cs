@@ -1,10 +1,12 @@
 using Microsoft.Extensions.Time.Testing;
 using NSubstitute;
 using PaymentLedger.Application.Abstractions.Persistence;
+using PaymentLedger.Application.Common;
 using PaymentLedger.Application.Common.Validation;
 using PaymentLedger.Application.Customers;
 using PaymentLedger.Domain.Common;
 using PaymentLedger.Domain.Customers;
+using PaymentLedger.UnitTests.Application.Fakes;
 using PaymentLedger.UnitTests.Domain;
 
 namespace PaymentLedger.UnitTests.Application;
@@ -26,6 +28,7 @@ public sealed class CustomerServiceTests
             new CreateCustomerRequestValidator(),
             new UpdateCustomerRequestValidator(),
             new CustomerSearchQueryValidator(),
+            new AccessGuard(FakeCurrentUser.Staff(), Substitute.For<IAccountRepository>()),
             new FakeTimeProvider(DomainTestData.Now));
     }
 

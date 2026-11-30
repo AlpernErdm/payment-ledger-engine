@@ -14,6 +14,7 @@ namespace PaymentLedger.UnitTests.Application;
 public sealed class TransactionServiceTests
 {
     private readonly InMemoryLedger _ledger = new();
+    private readonly FakeCurrentUser _currentUser = FakeCurrentUser.Staff();
     private readonly TransactionService _service;
 
     public TransactionServiceTests()
@@ -26,6 +27,7 @@ public sealed class TransactionServiceTests
             new DepositRequestValidator(),
             new WithdrawalRequestValidator(),
             new TransferRequestValidator(),
+            new AccessGuard(_currentUser, _ledger),
             new FakeTimeProvider(DomainTestData.Now),
             NullLogger<TransactionService>.Instance);
     }
@@ -165,5 +167,68 @@ public sealed class TransactionServiceTests
 
         await Should.ThrowAsync<UniqueConstraintViolationException>(
             () => _service.DepositAsync(new DepositRequest(account.Id, 30m, null), null, default));
+    }
+
+    [Fact]
+    public async Task Customer_CannotMoveMoneyFromAnotherCustomersAccount()
+    {
+        var foreign = _ledger.AddAccount(balance: 500m);
+        _currentUser.CustomerId = Guid.NewGuid();
+
+        var result = await _service.WithdrawAsync(new WithdrawalRequest(foreign.Id, 10m, null), null, default);
+
+        result.Error.Code.ShouldBe("ACCOUNT_NOT_FOUND");
+        _ledger.LockedAccountSets.ShouldBeEmpty();
+        foreign.Balance.ShouldBe(500m);
+    }
+
+    [Fact]
+    public async Task Customer_CanTransferFromOwnAccountToAnotherCustomerByAccountNumber()
+    {
+        var own = _ledger.AddAccount(balance: 300m);
+        var recipient = _ledger.AddAccount();
+        _currentUser.CustomerId = own.CustomerId;
+
+        var result = await _service.TransferAsync(
+            new TransferRequest(own.Id, null, 120m, null, $" {recipient.AccountNumber[..8]} {recipient.AccountNumber[8..]} "),
+            null,
+            default);
+
+        result.Value.Transaction.DestinationAccountId.ShouldBe(recipient.Id);
+        own.Balance.ShouldBe(180m);
+        recipient.Balance.ShouldBe(120m);
+    }
+
+    [Fact]
+    public async Task Transfer_ToUnknownAccountNumber_ReturnsNotFound()
+    {
+        var source = _ledger.AddAccount(balance: 300m);
+
+        var result = await _service.TransferAsync(new TransferRequest(source.Id, null, 10m, null, "4000000000000002"), null, default);
+
+        result.Error.Type.ShouldBe(ErrorType.NotFound);
+    }
+
+    [Fact]
+    public async Task Transfer_ToSourceAccountNumber_IsRejected()
+    {
+        var source = _ledger.AddAccount(balance: 300m);
+
+        var result = await _service.TransferAsync(new TransferRequest(source.Id, null, 10m, null, source.AccountNumber), null, default);
+
+        result.Error.ShouldBeOfType<ValidationError>().Failures.ShouldContainKey("destinationAccountNumber");
+    }
+
+    [Fact]
+    public async Task Transfer_WithBothOrNoDestination_IsRejected()
+    {
+        var source = _ledger.AddAccount(balance: 300m);
+        var destination = _ledger.AddAccount();
+
+        var both = await _service.TransferAsync(new TransferRequest(source.Id, destination.Id, 10m, null, destination.AccountNumber), null, default);
+        var none = await _service.TransferAsync(new TransferRequest(source.Id, null, 10m, null), null, default);
+
+        both.Error.ShouldBeOfType<ValidationError>().Failures.ShouldContainKey("destinationAccountId");
+        none.Error.ShouldBeOfType<ValidationError>().Failures.ShouldContainKey("destinationAccountId");
     }
 }
