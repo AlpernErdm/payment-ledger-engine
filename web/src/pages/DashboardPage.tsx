@@ -1,7 +1,8 @@
 import { ArrowRight, ReceiptText, UserPlus, Users } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useCustomerSearch } from '@/api/queries';
+import type { Currency } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
 import { roleLabels } from '@/auth/session';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -9,6 +10,9 @@ import { Card, CardHeader } from '@/components/ui/Card';
 import { Avatar } from '@/components/ui/Data';
 import { EmptyState, LoadingBlock } from '@/components/ui/Feedback';
 import { CustomerFormDialog } from '@/features/customers/CustomerFormDialog';
+import { AnalyticsOverview } from '@/features/reports/AnalyticsOverview';
+import { CurrencySelect } from '@/features/reports/CurrencySelect';
+import { lastDays } from '@/lib/dates';
 import { formatDate } from '@/lib/format';
 
 function greeting(): string {
@@ -86,6 +90,8 @@ export function DashboardPage() {
   const { session, can } = useAuth();
   const navigate = useNavigate();
   const [creating, setCreating] = useState(false);
+  const [currency, setCurrency] = useState<Currency>('TRY');
+  const range = useMemo(() => lastDays(30), []);
   const role = session?.roles[0];
 
   return (
@@ -118,7 +124,20 @@ export function DashboardPage() {
         />
       </div>
 
-      <div className="mt-8">
+      {can.viewReports && (
+        <section className="mt-10">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-[15px] font-semibold tracking-tight">Son 30 gün</h2>
+              <p className="text-[13px] text-ink-secondary">İşlem adedi, başarı oranı ve günlük hacim</p>
+            </div>
+            <CurrencySelect value={currency} onChange={setCurrency} />
+          </div>
+          <AnalyticsOverview range={range} period="Daily" currency={currency} />
+        </section>
+      )}
+
+      <div className="mt-10">
         <RecentCustomers />
       </div>
 

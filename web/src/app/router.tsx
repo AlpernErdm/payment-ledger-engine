@@ -6,8 +6,9 @@ import { CustomersPage } from '@/pages/customers/CustomersPage';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { LoginPage } from '@/pages/LoginPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
+import { ReportsPage } from '@/pages/ReportsPage';
 import { TransactionLookupPage } from '@/pages/TransactionLookupPage';
-import { RequireAuth } from './RequireAuth';
+import { RequireAuth, RequireReports } from './RequireAuth';
 
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
@@ -23,6 +24,14 @@ export const router = createBrowserRouter([
       { path: 'customers/:customerId', element: <CustomerDetailPage /> },
       { path: 'accounts/:accountId', element: <AccountPage /> },
       { path: 'transactions', element: <TransactionLookupPage /> },
+      {
+        path: 'reports',
+        element: (
+          <RequireReports>
+            <ReportsPage />
+          </RequireReports>
+        ),
+      },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
