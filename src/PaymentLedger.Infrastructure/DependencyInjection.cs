@@ -1,4 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -55,6 +58,19 @@ public static class DependencyInjection
     {
         await using var scope = serviceProvider.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<LedgerDbContext>();
+
+        await EnsureMigrationHistoryExistsAsync(dbContext, cancellationToken);
         await dbContext.Database.MigrateAsync(cancellationToken);
+    }
+
+    private static async Task EnsureMigrationHistoryExistsAsync(LedgerDbContext dbContext, CancellationToken cancellationToken)
+    {
+        var databaseCreator = dbContext.GetService<IRelationalDatabaseCreator>();
+        if (!await databaseCreator.ExistsAsync(cancellationToken))
+        {
+            await databaseCreator.CreateAsync(cancellationToken);
+        }
+
+        await dbContext.GetService<IHistoryRepository>().CreateIfNotExistsAsync(cancellationToken);
     }
 }
