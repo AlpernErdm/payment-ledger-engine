@@ -39,12 +39,42 @@ jobs:
           name: coverage
           path: TestResults/**/coverage.cobertura.xml
 
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Format check
+        run: npm run format:check
+
+      - name: Build
+        run: npm run build
+
   docker-image:
     runs-on: ubuntu-latest
-    needs: build-and-test
+    needs: [build-and-test, web]
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build image
+      - name: Build API image
         run: docker build --tag payment-ledger-api:${{ github.sha }} .
+
+      - name: Build web image
+        run: docker build --tag payment-ledger-web:${{ github.sha }} web
