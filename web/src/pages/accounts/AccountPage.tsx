@@ -108,11 +108,15 @@ export function AccountPage() {
   return (
     <>
       <PageHeader
-        breadcrumbs={[
-          { label: 'Müşteriler', to: '/customers' },
-          { label: ownerName, to: `/customers/${data.customerId}` },
-          { label: `•••• ${data.accountNumber.slice(-4)}` },
-        ]}
+        breadcrumbs={
+          can.isCustomer
+            ? [{ label: 'Hesaplarım', to: '/' }, { label: `•••• ${data.accountNumber.slice(-4)}` }]
+            : [
+                { label: 'Müşteriler', to: '/customers' },
+                { label: ownerName, to: `/customers/${data.customerId}` },
+                { label: `•••• ${data.accountNumber.slice(-4)}` },
+              ]
+        }
         title={`${data.currency} hesabı`}
         description={`${ownerName} · ${currencyNames[data.currency]}`}
         actions={
@@ -174,11 +178,11 @@ export function AccountPage() {
           onChange={setTab}
           tabs={[
             { value: 'history', label: 'Hareketler' },
-            ...(can.viewReports ? [{ value: 'statement' as const, label: 'Ekstre' }] : []),
+            ...(can.viewStatement ? [{ value: 'statement' as const, label: 'Ekstre' }] : []),
           ]}
         />
         <Card className="mt-5">
-          {tab === 'history' || !can.viewReports ? (
+          {tab === 'history' || !can.viewStatement ? (
             <HistoryPanel account={data} onSelect={setSelectedTransaction} />
           ) : (
             <StatementPanel account={data} />

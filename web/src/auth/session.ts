@@ -1,19 +1,23 @@
-export type Role = 'admin' | 'operator' | 'auditor';
+export type Role = 'admin' | 'operator' | 'auditor' | 'customer';
 
 export interface Session {
   token: string;
   clientId: string;
+  displayName: string;
   roles: Role[];
+  customerId: string | null;
   expiresAt: number;
 }
 
 const storageKey = 'ledger.session';
-const knownRoles: readonly Role[] = ['admin', 'operator', 'auditor'];
+const knownRoles: readonly Role[] = ['admin', 'operator', 'auditor', 'customer'];
 
 interface TokenClaims {
   sub?: string;
   role?: string | string[];
   exp?: number;
+  name?: string;
+  customer_id?: string;
 }
 
 function decodeClaims(token: string): TokenClaims {
@@ -29,11 +33,14 @@ function decodeClaims(token: string): TokenClaims {
 export function sessionFromToken(token: string): Session {
   const claims = decodeClaims(token);
   const rawRoles = Array.isArray(claims.role) ? claims.role : claims.role ? [claims.role] : [];
+  const clientId = claims.sub ?? 'unknown';
 
   return {
     token,
-    clientId: claims.sub ?? 'unknown',
+    clientId,
+    displayName: claims.name ?? clientId,
     roles: rawRoles.filter((role): role is Role => knownRoles.includes(role as Role)),
+    customerId: claims.customer_id ?? null,
     expiresAt: (claims.exp ?? 0) * 1000,
   };
 }
@@ -46,7 +53,7 @@ export function readSession(): Session | null {
     }
 
     const session = JSON.parse(raw) as Session;
-    return session.expiresAt > Date.now() ? session : null;
+    return session.expiresAt > Date.now() && session.displayName ? session : null;
   } catch {
     return null;
   }
@@ -68,14 +75,21 @@ export function forgetSession(): void {
   }
 }
 
+const hasAny = (roles: readonly Role[], allowed: readonly Role[]) => roles.some((role) => allowed.includes(role));
+
 export const permissions = {
-  canManageCustomers: (roles: readonly Role[]) => roles.includes('admin') || roles.includes('operator'),
-  canMoveMoney: (roles: readonly Role[]) => roles.includes('admin') || roles.includes('operator'),
-  canViewReports: (roles: readonly Role[]) => roles.includes('admin') || roles.includes('auditor'),
+  isCustomer: (roles: readonly Role[]) => roles.includes('customer'),
+  canManageCustomers: (roles: readonly Role[]) => hasAny(roles, ['admin', 'operator']),
+  canBrowseCustomers: (roles: readonly Role[]) => hasAny(roles, ['admin', 'operator', 'auditor']),
+  canOpenAccounts: (roles: readonly Role[]) => hasAny(roles, ['admin', 'operator', 'customer']),
+  canMoveMoney: (roles: readonly Role[]) => hasAny(roles, ['admin', 'operator', 'customer']),
+  canViewStatement: (roles: readonly Role[]) => hasAny(roles, ['admin', 'auditor', 'customer']),
+  canViewReports: (roles: readonly Role[]) => hasAny(roles, ['admin', 'auditor']),
 };
 
 export const roleLabels: Record<Role, string> = {
   admin: 'Yönetici',
   operator: 'Operasyon',
   auditor: 'Denetçi',
+  customer: 'Bireysel müşteri',
 };

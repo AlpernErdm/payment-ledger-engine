@@ -4,6 +4,8 @@ const apiUrl = process.env.API_URL ?? 'http://localhost:8080';
 const clientId = process.env.CLIENT_ID ?? 'admin';
 const clientSecret = process.env.CLIENT_SECRET ?? 'admin-dev-secret';
 const historyDays = Number(process.env.DAYS ?? 90);
+const demoEmail = process.env.DEMO_EMAIL ?? 'ayse.yilmaz@example.com';
+const demoPassword = process.env.DEMO_PASSWORD ?? 'DemoMusteri1';
 
 const people = [
   ['Ayşe', 'Yılmaz'],
@@ -113,7 +115,13 @@ async function createAccounts(token) {
   const accounts = [];
   const suffix = randomInt(1000, 9999);
 
-  for (const [firstName, lastName] of people) {
+  const existingDemo = await api(`/api/v1/customers?search=${encodeURIComponent(demoEmail)}`, {}, token);
+  const createDemo = existingDemo.totalCount === 0;
+
+  for (const [index, [firstName, lastName]] of people.entries()) {
+    const isDemo = index === 0 && createDemo;
+    const email = isDemo ? demoEmail : `${asciiSlug(firstName)}.${asciiSlug(lastName)}.${suffix}@example.com`;
+    const identityNumber = nationalId();
     const customer = await api(
       '/api/v1/customers',
       {
@@ -121,13 +129,21 @@ async function createAccounts(token) {
         body: JSON.stringify({
           firstName,
           lastName,
-          email: `${asciiSlug(firstName)}.${asciiSlug(lastName)}.${suffix}@example.com`,
+          email,
           phoneNumber: `+90532${randomInt(1000000, 9999999)}`,
-          nationalId: nationalId(),
+          nationalId: identityNumber,
         }),
       },
       token,
     );
+
+    if (isDemo) {
+      await api('/api/v1/auth/customers/activate', {
+        method: 'POST',
+        body: JSON.stringify({ nationalId: identityNumber, email, password: demoPassword }),
+      });
+      log(`Demo customer ready: ${email} / ${demoPassword}`);
+    }
 
     const currencies = ['TRY', ...(Math.random() < 0.45 ? [pick(['USD', 'EUR'])] : []), ...(Math.random() < 0.25 ? ['TRY'] : [])];
     for (const currency of currencies) {

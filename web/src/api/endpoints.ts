@@ -14,10 +14,12 @@ import type {
   NewCustomerInput,
   PagedResult,
   PeriodicReport,
+  Recipient,
   ReportPeriod,
   StatementReport,
   StatisticsReport,
   Transaction,
+  TransferDestination,
 } from './types';
 
 const base = '/api/v1';
@@ -25,6 +27,10 @@ const base = '/api/v1';
 export const authApi = {
   issueToken: (clientId: string, clientSecret: string) =>
     request<AccessToken>(`${base}/auth/token`, { method: 'POST', body: { clientId, clientSecret } }),
+  issueCustomerToken: (email: string, password: string) =>
+    request<AccessToken>(`${base}/auth/customers/token`, { method: 'POST', body: { email, password } }),
+  activateDigitalBanking: (nationalId: string, email: string, password: string) =>
+    request<undefined>(`${base}/auth/customers/activate`, { method: 'POST', body: { nationalId, email, password } }),
 };
 
 export const customersApi = {
@@ -46,6 +52,8 @@ export const customersApi = {
 
 export const accountsApi = {
   get: (accountId: string, signal?: AbortSignal) => request<Account>(`${base}/accounts/${accountId}`, { signal }),
+  recipient: (accountNumber: string, signal?: AbortSignal) =>
+    request<Recipient>(`${base}/accounts/recipient`, { query: { accountNumber }, signal }),
   changeStatus: (accountId: string, status: AccountStatus) =>
     request<Account>(`${base}/accounts/${accountId}/status`, { method: 'PUT', body: { status } }),
   history: (accountId: string, filters: HistoryFilters, signal?: AbortSignal) =>
@@ -71,11 +79,22 @@ export const transactionsApi = {
     moveMoney('withdrawals', { accountId, amount, description }, idempotencyKey),
   transfer: (
     sourceAccountId: string,
-    destinationAccountId: string,
+    destination: TransferDestination,
     amount: number,
     description: string | undefined,
     idempotencyKey: string,
-  ) => moveMoney('transfers', { sourceAccountId, destinationAccountId, amount, description }, idempotencyKey),
+  ) =>
+    moveMoney(
+      'transfers',
+      {
+        sourceAccountId,
+        destinationAccountId: destination.accountId,
+        destinationAccountNumber: destination.accountNumber,
+        amount,
+        description,
+      },
+      idempotencyKey,
+    ),
   get: (transactionId: string, signal?: AbortSignal) => request<Transaction>(`${base}/transactions/${transactionId}`, { signal }),
   getByReference: (referenceNumber: string, signal?: AbortSignal) =>
     request<Transaction>(`${base}/transactions/by-reference/${encodeURIComponent(referenceNumber)}`, { signal }),

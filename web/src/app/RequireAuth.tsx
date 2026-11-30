@@ -17,3 +17,8 @@ export function RequireReports({ children }: { children: ReactNode }) {
   const { can } = useAuth();
   return can.viewReports ? children : <Navigate to="/" replace />;
 }
+
+export function RequireCustomerDirectory({ children }: { children: ReactNode }) {
+  const { can } = useAuth();
+  return can.browseCustomers ? children : <Navigate to="/" replace />;
+}

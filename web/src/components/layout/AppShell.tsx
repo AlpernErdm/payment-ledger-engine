@@ -1,5 +1,17 @@
 import { clsx } from 'clsx';
-import { ChartColumnBig, LayoutDashboard, LogOut, Menu, Moon, ReceiptText, Sun, Users, X, type LucideIcon } from 'lucide-react';
+import {
+  ChartColumnBig,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Moon,
+  ReceiptText,
+  Sun,
+  Users,
+  WalletCards,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
 import { useState } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { useAuth } from '@/auth/AuthContext';
@@ -19,12 +31,17 @@ function Sidebar({ onNavigate }: { onNavigate: () => void }) {
   const { session, signOut, can } = useAuth();
   const { theme, toggle } = useTheme();
 
-  const items: NavItem[] = [
-    { to: '/', label: 'Genel bakış', icon: LayoutDashboard, end: true },
-    { to: '/customers', label: 'Müşteriler', icon: Users },
-    { to: '/transactions', label: 'İşlem sorgula', icon: ReceiptText },
-    ...(can.viewReports ? [{ to: '/reports', label: 'Raporlar', icon: ChartColumnBig }] : []),
-  ];
+  const items: NavItem[] = can.isCustomer
+    ? [
+        { to: '/', label: 'Hesaplarım', icon: WalletCards, end: true },
+        { to: '/transactions', label: 'İşlem sorgula', icon: ReceiptText },
+      ]
+    : [
+        { to: '/', label: 'Genel bakış', icon: LayoutDashboard, end: true },
+        ...(can.browseCustomers ? [{ to: '/customers', label: 'Müşteriler', icon: Users }] : []),
+        { to: '/transactions', label: 'İşlem sorgula', icon: ReceiptText },
+        ...(can.viewReports ? [{ to: '/reports', label: 'Raporlar', icon: ChartColumnBig }] : []),
+      ];
 
   const role = session?.roles[0];
 
@@ -66,10 +83,10 @@ function Sidebar({ onNavigate }: { onNavigate: () => void }) {
       <div className="m-3 rounded-xl border border-line bg-surface p-3 shadow-card">
         <div className="flex items-center gap-3">
           <span className="grid size-9 place-items-center rounded-full bg-accent-soft text-sm font-semibold uppercase text-accent-ink">
-            {session?.clientId.charAt(0)}
+            {session?.displayName.charAt(0)}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-ink">{session?.clientId}</p>
+            <p className="truncate text-sm font-semibold text-ink">{session?.displayName}</p>
             <p className="text-xs text-ink-tertiary">{role ? roleLabels[role] : 'Rol yok'}</p>
           </div>
         </div>

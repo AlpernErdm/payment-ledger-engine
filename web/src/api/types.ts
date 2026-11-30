@@ -218,3 +218,15 @@ export interface MovementResult {
   transaction: Transaction;
   replayed: boolean;
 }
+
+export interface Recipient {
+  accountNumber: string;
+  currency: Currency;
+  status: AccountStatus;
+  maskedHolderName: string;
+}
+
+export interface TransferDestination {
+  accountId?: string;
+  accountNumber?: string;
+}

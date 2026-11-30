@@ -13,7 +13,15 @@ import { useToast } from '@/components/ui/Toast';
 import { formatAccountNumber, formatMoney } from '@/lib/format';
 import { currencySymbols, errorMessageFor } from '@/lib/labels';
 import { newIdempotencyKey, parseAmount } from '@/lib/validation';
-import { AccountPicker } from './AccountPicker';
+import { AccountPicker, type SelectedDestination } from './AccountPicker';
+
+function destinationNumber(destination: SelectedDestination): string {
+  return destination.kind === 'account' ? destination.account.accountNumber : destination.recipient.accountNumber;
+}
+
+function destinationCurrency(destination: SelectedDestination): string {
+  return destination.kind === 'account' ? destination.account.currency : destination.recipient.currency;
+}
 
 export type MovementKind = 'deposit' | 'withdraw' | 'transfer';
 
@@ -50,7 +58,7 @@ function MovementForm({ kind, account, onClose }: MovementFormProps) {
   const [idempotencyKey] = useState(newIdempotencyKey);
   const [amountInput, setAmountInput] = useState('');
   const [description, setDescription] = useState('');
-  const [destination, setDestination] = useState<Account | null>(null);
+  const [destination, setDestination] = useState<SelectedDestination | null>(null);
   const [amountError, setAmountError] = useState<string | null>(null);
   const [failure, setFailure] = useState<{ message: string; reference?: string } | null>(null);
 
@@ -70,7 +78,11 @@ function MovementForm({ kind, account, onClose }: MovementFormProps) {
       if (kind === 'withdraw') {
         return transactionsApi.withdraw(account.id, amount, note, idempotencyKey);
       }
-      return transactionsApi.transfer(account.id, destination?.id ?? '', amount, note, idempotencyKey);
+      const target =
+        destination?.kind === 'account'
+          ? { accountId: destination.account.id }
+          : { accountNumber: destination?.recipient.accountNumber };
+      return transactionsApi.transfer(account.id, target, amount, note, idempotencyKey);
     },
     onSuccess: async ({ transaction, replayed }) => {
       await invalidateLedger();
@@ -135,15 +147,20 @@ function MovementForm({ kind, account, onClose }: MovementFormProps) {
           {destination ? (
             <div className="flex items-center justify-between gap-3 rounded-xl border border-accent/40 bg-accent-soft px-4 py-3">
               <div className="text-[13px]">
-                <p className="tabular font-medium tracking-wide text-ink">{formatAccountNumber(destination.accountNumber)}</p>
-                <p className="text-ink-secondary">{destination.currency} hesabı</p>
+                {destination.kind === 'number' && (
+                  <p className="font-semibold tracking-wide text-ink">{destination.recipient.maskedHolderName}</p>
+                )}
+                <p className="tabular font-medium tracking-wide text-ink">
+                  {formatAccountNumber(destinationNumber(destination))}
+                </p>
+                <p className="text-ink-secondary">{destinationCurrency(destination)} hesabı</p>
               </div>
               <Button variant="ghost" size="icon" onClick={() => setDestination(null)} aria-label="Alıcıyı değiştir">
                 <X />
               </Button>
             </div>
           ) : (
-            <AccountPicker source={account} ownerCustomerId={account.customerId} onSelect={setDestination} />
+            <AccountPicker source={account} onSelect={setDestination} />
           )}
         </div>
       )}
